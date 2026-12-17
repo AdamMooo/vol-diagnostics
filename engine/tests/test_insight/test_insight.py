@@ -403,3 +403,30 @@ def test_run_without_send_never_emails(run_env):
     s["events"] = _event()
     R.run(send=False, refresh=False)
     assert s["sent"] == [] and not R.LEDGER.exists()
+
+
+def test_catch_up_email_dates_events_and_leads_with_the_best_evidence():
+    from engine.insight import render
+    evs = [{"date": "2026-11-19", "title": "Old spike", "evidence": "suggestive"},
+           {"date": "2026-11-23", "title": "Carry flip", "evidence": "established"},
+           {"date": "2026-12-10", "title": "New spike", "evidence": "suggestive"}]
+    assert render.subject({"events": evs}) == \
+        "Risk Lens — catch-up 2026-11-19 to 2026-12-10: Carry flip (+2 more)"
+    assert "Carry flip on 2026-11-23 (+2 more)" in render.tldr({"events": evs})[-1]
+    same_day = [dict(e, date="2026-12-10") for e in evs]
+    assert render.subject({"events": same_day}) == "Risk Lens — Carry flip (+2 more)"
+    block = render._event_block(dict(evs[0], direction="risk rising", learn="x"))
+    assert "2026-11-19" in block
+
+
+def test_export_writes_the_read_and_touches_neither_email_nor_ledger(tmp_path, monkeypatch):
+    import json
+    from engine.insight import run as R
+    monkeypatch.setattr(R, "LEDGER", tmp_path / "sent.json")
+    monkeypatch.setattr(R, "load_panel", lambda **k: None)
+    monkeypatch.setattr(R, "build_lens", lambda *a, **k: {"asof": "2026-12-16", "events": [], "since": str(k.get("since"))})
+    monkeypatch.setattr(R.render, "to_text", lambda lens: "")
+    out = tmp_path / "lens.json"
+    assert R.run(since_date="2026-12-01", export=str(out)) == 0
+    assert json.loads(out.read_text())["since"].startswith("2026-12-01")
+    assert not (tmp_path / "sent.json").exists()

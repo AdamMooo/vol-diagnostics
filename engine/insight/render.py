@@ -30,6 +30,21 @@ _GRADE_WORD = {"established": "well-established", "supported": "supported",
                "suggestive": "suggestive only"}
 
 
+_RANK = {"established": 2, "supported": 1}
+
+
+def _lead(evs: list[dict]) -> dict:
+    """The event to headline: best-evidenced first, newest among equals. A catch-up email
+    can span weeks, and its oldest event is the least useful thing to lead with."""
+    return max(evs, key=lambda e: (_RANK.get(e.get("evidence"), 0), str(e.get("date", ""))))
+
+
+def _span(evs: list[dict]) -> str | None:
+    """'2026-11-19 to 2026-12-10' when events cover several sessions, else None."""
+    days = sorted({str(e["date"]) for e in evs if e.get("date")})
+    return f"{days[0]} to {days[-1]}" if len(days) > 1 else None
+
+
 def tldr(lens: dict) -> list[str]:
     """Three plain sentences: where we are, what usually follows, what changed.
     Shared by the email and the dashboard so they can never disagree."""
@@ -56,10 +71,11 @@ def tldr(lens: dict) -> list[str]:
 
     evs = lens.get("events") or []
     if evs:
-        e = evs[0]
+        e = _lead(evs)
         g = _GRADE_WORD.get(e.get("evidence"))
         more = f" (+{len(evs) - 1} more)" if len(evs) > 1 else ""
-        out.append(f"Changed: {e['title']}{more}." + (f" Evidence: {g}." if g else ""))
+        when = f" on {e['date']}" if _span(evs) else ""
+        out.append(f"Changed: {e['title']}{when}{more}." + (f" Evidence: {g}." if g else ""))
     else:
         out.append("Nothing changed today, so no email was sent.")
     return out
@@ -69,9 +85,10 @@ def subject(lens: dict) -> str:
     evs = lens.get("events") or []
     if not evs:
         return f"Risk Lens — {lens['asof']} (no events)"
-    lead = evs[0]["title"]
+    lead = _lead(evs)["title"]
     more = f" (+{len(evs) - 1} more)" if len(evs) > 1 else ""
-    return f"Risk Lens — {lead}{more}"
+    catch_up = f"catch-up {_span(evs)}: " if _span(evs) else ""
+    return f"Risk Lens — {catch_up}{lead}{more}"
 
 
 _GRADE = {"established": ("Well-established", "#067647"),
@@ -113,7 +130,7 @@ def _event_block(e: dict) -> str:
     return (
         f"<div style='border-left:4px solid {color};padding:8px 0 8px 14px;margin:0 0 18px'>"
         f"<div style='font-size:12px;color:{color};text-transform:uppercase;letter-spacing:.04em'>"
-        f"{escape(e['direction'])}{' · historically ' + escape(after) if after else ''}</div>"
+        f"{escape(str(e.get('date', '')))} · {escape(e['direction'])}{' · historically ' + escape(after) if after else ''}</div>"
         f"<div style='font-size:17px;font-weight:600;margin:2px 0 0'>{escape(e['title'])}</div>"
         f"{rows}"
         f"{_evidence_line(e)}"
@@ -132,9 +149,8 @@ def _state_strip(s: dict, g: dict | None) -> str:
         ("VVIX", _v(s.get("vvix"), "{:.0f}")),
         ("QQQ / IWM vol pct", f"{_pct(s.get('qqq_vxn_pct'))} / {_pct(s.get('iwm_rvx_pct'))}"),
     ]
-    if g:
-        items.append(("SPY dealer gamma", f"{escape(g['dealers'])}"
-                      f"{' (stale)' if g.get('stale') else ''}"))
+    if g and not g.get("stale"):  # an archived gamma sign says nothing about today
+        items.append(("SPY dealer gamma", escape(g["dealers"])))
     cells = "".join(
         f"<tr><td style='padding:3px 12px 3px 0;color:{_MUTED}'>{k}</td><td style='padding:3px 0'>{v}</td></tr>"
         for k, v in items)
@@ -175,7 +191,10 @@ def _h2(t: str) -> str:
 
 
 def to_html(lens: dict) -> str:
-    evs = lens.get("events") or []
+    evs = sorted(lens.get("events") or [], key=lambda e: str(e.get("date", "")), reverse=True)
+    span_note = (f"<p style='font-size:13px;color:{_MUTED};margin:-6px 0 12px'>Covers {_span(evs)}, newest "
+                 "first. Later events can reverse earlier ones; the TL;DR describes the latest close.</p>"
+                 if _span(evs) else "")
     ev_html = "".join(_event_block(e) for e in evs) or \
         f"<p style='color:{_MUTED}'>No events today — this is a manual/preview render.</p>"
     ideas = "".join(
@@ -187,7 +206,7 @@ def to_html(lens: dict) -> str:
     return (
         f"<div style='{_FONT};color:{_INK};background:#ffffff;max-width:640px;margin:0 auto;padding:16px;font-size:15px'>"
         f"<div style='font-size:12px;color:{_MUTED}'>RISK LENS · SPX vol complex · as of {lens['asof']}</div>"
-        f"<h1 style='font-size:21px;margin:4px 0 12px'>{len(evs)} change{'s' if len(evs) != 1 else ''} worth knowing about</h1>"
+        f"<h1 style='font-size:21px;margin:4px 0 12px'>{len(evs)} change{'s' if len(evs) != 1 else ''} worth knowing about</h1>{span_note}"
         f"<div style='background:#f2f4f7;border-radius:6px;padding:10px 14px;margin:0 0 20px'>"
         f"<div style='font-size:12px;font-weight:600;letter-spacing:.05em;color:{_MUTED};margin:0 0 6px'>TL;DR</div>"
         f"<ul style='margin:0;padding-left:18px;line-height:1.45'>{tl}</ul></div>"

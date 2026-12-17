@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import pathlib
 import sys
 
 import pandas as pd
@@ -39,7 +40,8 @@ def _write_ledger(d: dict) -> None:
 
 
 def run(send: bool = False, refresh: bool = True, asof: str | None = None,
-        preview: bool = False, force_email: bool = False) -> int:
+        preview: bool = False, force_email: bool = False,
+        since_date: str | None = None, export: str | None = None) -> int:
     panel = load_panel(refresh=refresh)
     if refresh:
         # run_daily already refreshes vol indices; only fetch when this runs standalone.
@@ -52,9 +54,14 @@ def run(send: bool = False, refresh: bool = True, asof: str | None = None,
     since = None
     if send and not asof and ledger.get("last_asof"):
         since = pd.Timestamp(ledger["last_asof"])
+    if since_date:
+        since = pd.Timestamp(since_date)
     lens = build_lens(panel, asof=asof, since=since)
     print(render.to_text(lens))
 
+    if export:
+        pathlib.Path(export).write_text(json.dumps(lens, default=str), encoding="utf-8")
+        return 0
     if asof is None:
         save_lens(lens)
 
@@ -92,9 +99,12 @@ def main() -> None:
     p.add_argument("--asof", help="Read as of a past session (YYYY-MM-DD); not saved.")
     p.add_argument("--preview", action="store_true", help="Write out/insight/preview.html.")
     p.add_argument("--force-email", action="store_true", help="Send even with no events (testing).")
+    p.add_argument("--since", help="Report events after this date (YYYY-MM-DD).")
+    p.add_argument("--export", help="Write the read as JSON to this path and stop: no email, no store.")
     a = p.parse_args()
     sys.exit(run(send=a.send, refresh=not a.no_refresh, asof=a.asof,
-                 preview=a.preview, force_email=a.force_email))
+                 preview=a.preview, force_email=a.force_email,
+                 since_date=a.since, export=a.export))
 
 
 if __name__ == "__main__":
