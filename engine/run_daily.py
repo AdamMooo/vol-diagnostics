@@ -120,6 +120,17 @@ def run(dry_run: bool = False, force: bool = False) -> None:
         print(f"[gex-daily] {today} is not a NYSE trading day — skipping.")
         return
 
+    if not config.CHAIN_FEED_LIVE:
+        # Chains are a frozen archive; only the published vol-index history refreshes.
+        # Not idempotency-guarded: a full-history overwrite is cheap, and a later firing
+        # picks up closes Cboe had not posted yet.
+        refreshed = refresh_vol_indices()
+        print(f"[run_daily] {today} chain archive mode — vol indices refreshed: {refreshed}")
+        if "VIX" not in refreshed:
+            print("[run_daily] VIX did not refresh — failing so the alert fires.")
+            raise SystemExit(1)
+        return
+
     if not force and _already_collected_today(today):
         print(f"[gex-daily] {today} already collected for all tickers — skipping (use --force to override).")
         return

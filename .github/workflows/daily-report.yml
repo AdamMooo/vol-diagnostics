@@ -1,6 +1,8 @@
 name: Daily Data Collection
 
 # Runs the daily data collection pipeline on GitHub's runners.
+# Since 2026-11-18 the option-chain feed is retired (config.CHAIN_FEED_LIVE): this refreshes
+# the published vol indices, runs Risk Lens, and carries the frozen chain archive forward.
 # Email removed 2026-08-18 — focus is data collection reliability only.
 #
 # History (out/gex_snapshots.parquet, out/surface_history/, etc.) is NOT stored in
@@ -39,11 +41,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-
-      - name: Install chromium (for kaleido PNG export)
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq chromium-browser || sudo apt-get install -y -qq chromium
 
       - name: Install Python dependencies
         run: pip install -r requirements.txt
@@ -119,7 +116,7 @@ jobs:
           python -m engine.alert \
             --workflow "Daily Data Collection" \
             --run-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
-            --detail "Data collection did not complete. A session&#39;s option chain cannot be backfilled once the day passes."
+            --detail "Data collection did not complete. The vol-index refresh, backup or health check failed, so Risk Lens may be running on old data."
 
       # Lens-only failure: collection succeeded, so say that instead of crying data loss.
       - name: Email Risk Lens failure alert

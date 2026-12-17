@@ -143,6 +143,9 @@ def fetch_ticker(ticker: str, risk_free_rate: float, vvix: float | None, session
     # skip_cv=True: cv_rmse is never displayed on the dashboard, only persisted to
     # the snapshot history by run_daily — skipping it here cuts ~12s/ticker of
     # cross-validation RBF refits that would otherwise be wasted work.
+    if not config.CHAIN_FEED_LIVE:
+        from engine.data.chain_archive import load_archived_ticker
+        return load_archived_ticker(ticker, vvix=vvix)
     return compute_ticker(ticker, risk_free_rate=risk_free_rate, vvix=vvix, skip_cv=True)
 
 
@@ -251,6 +254,41 @@ def _net_gex_chip(summary: dict) -> str:
     )
 
 
+def _md(d: date) -> str:
+    return f"{d:%b} {d.day}"
+
+
+def _archive_range() -> tuple[date, date] | None:
+    """First and last stored chain session across the index tickers (None if no archive)."""
+    from engine.data.validation import list_snapshot_dates
+    dates = [d for t in INDEX_TICKERS for d in list_snapshot_dates(t)]
+    return (min(dates), max(dates)) if dates else None
+
+
+def _render_archive_banner() -> None:
+    """Archive mode: say which numbers move and which are frozen, before any of them show."""
+    span = _archive_range()
+    if span is None:
+        st.error("The option-chain archive is missing from this deployment.")
+        return
+    from engine.data.vol_index import load_vol_index
+    vix = load_vol_index("VIX", days=1)
+    vix_date = None if vix.empty else vix["date"].iloc[-1]
+    st.info(
+        f"**Option-chain data is historical: {_md(span[0])} – {_md(span[1])}, {span[1].year}.** "
+        "Cboe closed automated access to its free delayed chains, so surfaces, skew, gamma "
+        "and open interest are a frozen archive. Risk Lens and VRP still update daily from "
+        "Cboe's published volatility-index history"
+        + (f" (latest close: {_md(vix_date)})." if vix_date else ".")
+    )
+    if vix_date is not None:
+        behind = _sessions_missing(vix_date, _expected_latest_session(datetime.now(ET)))
+        if behind > config.VOL_INDEX_MAX_LAG_SESSIONS:
+            st.markdown(
+                f'<div class="fresh fresh-bad">vol-index data stale: last close {_md(vix_date)} · '
+                f"{behind} trading days missing</div>", unsafe_allow_html=True)
+
+
 def _regime_headline(s: dict) -> str:
     """One plain-English sentence: VRP premium band + dealer-gamma sign. The VRP
     band shows only when it cleared the credibility floor; the dealer clause is a
@@ -263,7 +301,8 @@ def _regime_headline(s: dict) -> str:
         premium = f"Premium {band} ({_ordinal(vrp_pct)} %ile)"
     else:
         premium = "Premium history building"
-    if net_gex is None:
+    # Archived gamma says nothing about today's moves, so archive mode stops at the premium read.
+    if net_gex is None or not config.CHAIN_FEED_LIVE:
         return premium + "."
     if net_gex >= 0:
         return f"{premium}. Moves tend contained — a short-premium posture sits easier."
@@ -306,7 +345,9 @@ def _render_regime_cards(selected_all: list[str], all_data: dict[str, dict]) -> 
 
             spot = s.get("spot")
             day_pct = s.get("price_change_pct")
-            day_str = f"&nbsp;&nbsp;{day_pct:+.2f}%" if day_pct is not None else ""
+            live = config.CHAIN_FEED_LIVE
+            chain_tag = "" if live else f" · {_md(s['as_of'])}"
+            day_str = f"&nbsp;&nbsp;{day_pct:+.2f}%" if day_pct is not None else chain_tag
             spot_str = f"{spot:,.2f}" if spot is not None else "—"
             st.markdown(
                 f"<div style='font-size:1.0rem;font-weight:700;'>{ticker}"
@@ -341,21 +382,21 @@ def _render_regime_cards(selected_all: list[str], all_data: dict[str, dict]) -> 
 
             with st.container(horizontal=True):
                 st.metric(
-                    "VRP",
+                    "VRP" if live or not s.get("vol_as_of") else f"VRP · {_md(s['vol_as_of'])}",
                     f"{vrp:+.1f}pp" if vrp is not None else "—",
                     vrp_delta, delta_color=vrp_color, delta_arrow="off",
-                    chart_data=_hist_series(hist, "vrp"), border=True,
+                    chart_data=_hist_series(hist, "vrp") if live else data.get("vrp_trail"), border=True,
                     help="IV − RV vol-point spread, ranked vs ~10yr CBOE vol-index history.",
                 )
                 st.metric(
-                    "IV30",
+                    f"IV30{chain_tag}",
                     f"{iv30:.1f}%" if iv30 else "—",
                     _iv30_5d_delta(hist), delta_color="gray",
                     chart_data=_hist_series(hist, "iv30"), border=True,
                     help="30-day at-the-money implied volatility.",
                 )
                 st.metric(
-                    "Skew (25Δ)",
+                    f"Skew (25Δ){chain_tag}",
                     f"{skew:+.1f}pp" if skew is not None else "—",
                     skew_delta, delta_color="gray", delta_arrow="off",
                     chart_data=_hist_series(hist, "front_skew"), border=True,
@@ -372,9 +413,13 @@ def _render_regime_cards(selected_all: list[str], all_data: dict[str, dict]) -> 
             if bits:
                 st.caption(" · ".join(bits))
 
-            prior_row = _prior_snapshot_cached(ticker=ticker, before_date=date.today())
+            prior_row = _prior_snapshot_cached(
+                ticker=ticker, before_date=date.today() if live else s["as_of"])
             fields = build_card_fields(today_summary=s, prior_summary=prior_row)
             with st.expander("All fields"):
+                if not live:
+                    st.caption(f"VRP and VIX Term are current; every other field is the "
+                               f"{_md(s['as_of'])} chain.")
                 grid_html = "".join(
                     f"<span style='opacity:0.6;'>{f.label}</span>"
                     f"<span style='font-weight:600;text-align:right;"
@@ -441,7 +486,9 @@ def _render_freshness_banner() -> None:
 def _methods_deep_markdown() -> str:
     return """
 **Data and timing**
-- Chains come from free CBOE delayed quotes JSON (~15-minute delay).
+- Chains came from free CBOE delayed quotes JSON (~15-minute delay), collected daily until
+  Cboe closed automated access after the Nov 18, 2026 session. They are now a fixed archive.
+- VIX-family indices still update daily from Cboe's published history files.
 - OI is prior-session close (T-1) by market structure; there is no intraday OI tape.
 - Greeks are from CBOE's American pricing model in the feed (not recomputed locally).
 
@@ -509,12 +556,15 @@ _top_date = datetime.now().strftime("%a %b %d, %Y").replace(" 0", " ")
 st.markdown(
     f"""<div class="top-bar">
   <span class="top-bar-tickers">{_top_tickers}</span>
-  <span>{_top_date}  ·  CBOE delayed, 15-min lag  ·  OI T-1</span>
+  <span>{_top_date}{"  ·  CBOE delayed, 15-min lag  ·  OI T-1" if config.CHAIN_FEED_LIVE else ""}</span>
 </div>""",
     unsafe_allow_html=True,
 )
 
-_render_freshness_banner()
+if config.CHAIN_FEED_LIVE:
+    _render_freshness_banner()
+else:
+    _render_archive_banner()
 
 # ── Fetch all tickers ──────────────────────────────────────────────────────────
 all_data: dict[str, dict] = {}
@@ -523,7 +573,7 @@ errors: list[str] = []
 # Compute current trading session once — used as cache key so cache invalidates when session changes
 session_date = str(latest_session(datetime.now(ET), DATA_CUTOFF_HOUR, DATA_CUTOFF_MIN))
 
-with st.spinner("Loading chains from CBOE..."):
+with st.spinner("Loading chains from CBOE..." if config.CHAIN_FEED_LIVE else "Loading archive..."):
     shared_rate, shared_vvix = _fetch_shared_ticker_inputs()
     # Sequential, not threaded: measured on the Oracle E2.1.Micro (1 vCPU) box —
     # threading made this slower (35.2s vs 26.4s sequential), since the GIL only
@@ -586,62 +636,6 @@ def _render_surface_momentum(selected_all: list[str], all_data: dict) -> None:
             col.metric(f"{h}d", f"{v:+.2f}pp {arrow}")
 
 
-def _render_vanna_volga_metrics(selected_all: list[str], all_data: dict) -> None:
-    """Surface deformation metrics: vanna (spot-vol correlation) and volga (vol-of-vol).
-    Shows the second-order Greeks that describe how the surface responds to market shocks."""
-    primary = selected_all[0] if selected_all else None
-    if not primary or primary not in all_data:
-        return
-
-    data = all_data.get(primary)
-    if not data:
-        return
-
-    greeks = data.get("second_order_greeks")
-    if not greeks or "error" in greeks:
-        return
-
-    summary = greeks.get("deformation_summary", "")
-    spot_vol = greeks.get("spot_vol_correlation_signal")
-    vol_of_vol = greeks.get("vol_of_vol_magnitude")
-    stability = greeks.get("surface_stability_metric")
-
-    if spot_vol is None or vol_of_vol is None:
-        return
-
-    st.markdown("**Surface deformation: Second-order Greeks**")
-
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        st.metric(
-            "Spot-Vol correlation",
-            f"{spot_vol:+.4f}",
-            "inverse" if spot_vol < -0.002 else "flat" if abs(spot_vol) <= 0.002 else "positive",
-            delta_color="gray", delta_arrow="off",
-            help="Vanna: δ(delta)/δ(vol). Negative = typical inverse spot-vol relationship (higher spot → lower vol)."
-        )
-    with c2:
-        st.metric(
-            "Vol-of-Vol magnitude",
-            f"{vol_of_vol:.4f}",
-            "high" if vol_of_vol > 0.015 else "moderate" if vol_of_vol > 0.005 else "low",
-            delta_color="gray", delta_arrow="off",
-            help="Volga: Convexity in the volatility dimension. Higher = market prices vol-of-vol risk."
-        )
-    with c3:
-        if stability is not None:
-            st.metric(
-                "Surface stability",
-                f"{stability:.3f}",
-                "stable" if stability < 0.08 else "elevated",
-                delta_color="gray", delta_arrow="off",
-                help="RMS curvature. Lower = smoother, more stable surface."
-            )
-
-    if summary:
-        st.caption(summary)
-
-
 @st.fragment
 def _surface_today_section(sel_tkr: str, all_data: dict) -> None:
     for ticker in [sel_tkr]:  # one heavy surface at a time (perf)
@@ -702,11 +696,15 @@ def _surface_compare_section(sel_tkr: str, all_data: dict) -> None:
         # Default: live vs 5d (or first available if 5d not ready)
         default_b = "5d" if "5d" in available_keys else (available_keys[1] if len(available_keys) > 1 else "live")
 
+        def _fmt_key(k: str, last: str = anchor.strftime("%b %d")) -> str:
+            return k if config.CHAIN_FEED_LIVE else last if k == "live" else f"{k} earlier"
+
         col_a, col_b = st.columns([1, 1])
         with col_a:
             sel_a = st.selectbox(
                 f"{ticker} — Date A",
                 options=available_keys,
+                format_func=_fmt_key,
                 index=0,
                 key=f"compare_a_{ticker}",
             )
@@ -715,6 +713,7 @@ def _surface_compare_section(sel_tkr: str, all_data: dict) -> None:
             sel_b = st.selectbox(
                 f"{ticker} — Date B",
                 options=available_keys,
+                format_func=_fmt_key,
                 index=default_b_idx,
                 key=f"compare_b_{ticker}",
             )
@@ -723,7 +722,7 @@ def _surface_compare_section(sel_tkr: str, all_data: dict) -> None:
         if sel_a == "live":
             surface_df_a = surface_df_today
             spot_a = spot_today
-            label_a = anchor.strftime("%b %d") + " (live)"
+            label_a = anchor.strftime("%b %d") + (" (live)" if config.CHAIN_FEED_LIVE else "")
         else:
             n_a = _horizon_options[sel_a]
             date_a = nth_trading_day_back(ticker, anchor, n_a)
@@ -739,7 +738,7 @@ def _surface_compare_section(sel_tkr: str, all_data: dict) -> None:
         if sel_b == "live":
             surface_df_b = surface_df_today
             spot_b = spot_today
-            label_b = "live"
+            label_b = "live" if config.CHAIN_FEED_LIVE else anchor.strftime("%b %d")
         else:
             n_b = _horizon_options[sel_b]
             date_b = nth_trading_day_back(ticker, anchor, n_b)
@@ -811,7 +810,7 @@ def _evolution_section(sel_tkr: str, all_data: dict) -> None:
         term_disp = f"{term_spread_val:+.1f}pp" if term_spread_val is not None else "—"
 
         h1, h2, h3 = st.columns(3)
-        h1.metric("VRP", vrp_disp)
+        h1.metric("VRP" if config.CHAIN_FEED_LIVE else "VRP (current)", vrp_disp)
         h2.metric("Front Skew (25Δ)", skew_disp)
         h3.metric("Term Spread", term_disp)
 
@@ -1038,8 +1037,11 @@ if sel_index:
     # on_change="rerun" makes tab bodies lazy — without it Streamlit computes and
     # ships EVERY tab on every run, which put the Evolution tab's surface video
     # (dozens of RBF solves) on the cold-start path of a tab nobody had clicked.
-    tab_lens, tab_regime, tab_surfaces, tab_positioning, tab_explore = st.tabs(
-        ["Risk Lens", "Regime", "Surfaces", "Option conditions", "Explore"],
+    # Explore needs a live chain for an arbitrary ticker, so archive mode has no such tab.
+    _live = config.CHAIN_FEED_LIVE
+    tab_lens, tab_regime, tab_surfaces, tab_positioning, *_tab_explore = st.tabs(
+        ["Risk Lens", "Regime", "Surfaces", "Option conditions", "Explore"] if _live
+        else ["Risk Lens", "Regime", "Surfaces (archive)", "Option conditions (archive)"],
         on_change="rerun",
     )
 
@@ -1058,15 +1060,15 @@ if sel_index:
             default=selected_all[0], required=True,
             key="surf_main_tkr", label_visibility="collapsed",
         )
+        if not _live and surf_tkr in all_data:
+            st.caption(f"Everything here is as of the last archived session, "
+                       f"{_md(all_data[surf_tkr]['summary']['as_of'])}.")
         # ── Momentum strip — trend headline before any surface detail ────────
         _render_surface_momentum([surf_tkr], all_data)
 
-        # ── Vanna/Volga metrics — second-order Greeks ────────────────────────
-        st.divider()
-        _render_vanna_volga_metrics([surf_tkr], all_data)
-
         sub_today, sub_compare, sub_evolution = st.tabs(
-            ["Today", "Compare", "Evolution"], on_change="rerun"
+            ["Today", "Compare", "Evolution"] if _live else ["Last session", "Compare", "Evolution"],
+            on_change="rerun",
         )
 
         with sub_today:
@@ -1088,6 +1090,9 @@ if sel_index:
             "regime for sizing, the expected-move cone for strike placement, and open "
             "interest for assignment / pin risk. Applies whether you are writing, "
             "buying, or rolling. No price targets, no direction call."
+            if _live else
+            "How dealer gamma and open interest looked on the last archived session. "
+            "A worked example of the method, not a read on today — don't size from it."
         )
 
         pos_tkr = st.segmented_control(
@@ -1103,7 +1108,7 @@ if sel_index:
             s = data["summary"]
             spot = data.get("spot")
 
-            st.markdown(f"**{ticker}**")
+            st.markdown(f"**{ticker}**" + ("" if _live else f"  ·  as of {_md(s['as_of'])}"))
 
             ng = s.get("net_gex")
             if ng is None:
@@ -1118,6 +1123,10 @@ if sel_index:
                 regime_note = ("Dealer gamma net-short → moves tend larger either way. Size "
                                "down, widen strikes, mind the tails.")
                 regime_color = "#f87171"
+
+            if not _live and ng is not None:
+                regime_note = ("Dealer gamma was net-long: moves tended to be smaller." if ng >= 0 else
+                               "Dealer gamma was net-short: moves tended to be larger either way.")
 
             em_pct = s.get("expected_move_pct")
             em_expiry = s.get("em_expiry")
@@ -1137,13 +1146,14 @@ if sel_index:
             with c1:
                 st.markdown(
                     f"<span style='font-size:0.78rem;color:#8b949e;'>Move-size regime "
-                    f"<span style='opacity:0.7;'>(sizing input, not a target)</span></span><br>"
+                    f"<span style='opacity:0.7;'>({'sizing input, not a target' if _live else 'historical'})</span></span><br>"
                     f"<span style='font-size:1.25rem;font-weight:700;color:{regime_color};'>"
                     f"{regime_txt}</span>",
                     unsafe_allow_html=True,
                 )
                 st.caption(regime_note)
-            with c2:
+            if _live:  # the archive never stored the expected move
+              with c2:
                 st.markdown(
                     f"<span style='font-size:0.78rem;color:#8b949e;'>Expected-move cone "
                     f"<span style='opacity:0.7;'>(1σ, for strike placement)</span></span><br>"
@@ -1165,7 +1175,7 @@ if sel_index:
                     f"Filtered set (OI ≥ 100, DTE ≤ {config.GEX_MAX_DTE}, IV ≤ 300%, 0DTE excluded); "
                     "OI is T-1, and 5d share context is shown when history exists."
                 )
-                prior = _prior_oi_cached(ticker, date.today())
+                prior = _prior_oi_cached(ticker, date.today() if _live else s["as_of"])
                 prior_oi_map = {}
                 if not prior.empty and "expiry" in prior.columns and "oi" in prior.columns:
                     for _, row in prior.iterrows():
@@ -1227,6 +1237,7 @@ if sel_index:
                 )
 
     # ── Explore (ad-hoc, ephemeral single-ticker snapshot) ─────────────────────
-    with tab_explore:
-        _render_explore_tab(shared_rate, shared_vvix, session_date)
+    if _tab_explore:
+        with _tab_explore[0]:
+            _render_explore_tab(shared_rate, shared_vvix, session_date)
 

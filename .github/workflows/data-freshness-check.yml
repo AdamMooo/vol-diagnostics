@@ -59,55 +59,7 @@ jobs:
             echo "SIMULATED FAILURE - fire drill only, data is not actually stale."
             exit 1
           fi
-          python3 << 'EOF'
-          import pandas as pd
-          from datetime import datetime, timedelta
-          import sys
-
-          # Load latest snapshot
-          try:
-            df = pd.read_parquet("out/gex_snapshots.parquet")
-            latest_date = df['date'].max()
-            print(f"Latest data: {latest_date}")
-          except Exception as e:
-            print(f"ERROR: Could not read snapshot: {e}")
-            sys.exit(1)
-
-          # Check: is data from today (trading day)?
-          # Today in ET
-          from pytz import timezone
-          et = timezone('US/Eastern')
-          today_et = datetime.now(et).date()
-
-          # Calculate expected date (today if trading day, else most recent trading day).
-          # The window must be computed from today, never hardcoded: a literal end_date
-          # freezes expected_date and makes every later run report a false STALE.
-          from pandas_market_calendars import get_calendar
-          nyse = get_calendar('NYSE')
-          valid_dates = nyse.valid_days(
-            start_date=today_et - timedelta(days=14),
-            end_date=today_et,
-          )
-          if len(valid_dates) == 0:
-            print("ERROR: no NYSE trading days in the last 14 calendar days")
-            sys.exit(1)
-          expected_date = valid_dates[-1].date()  # Most recent trading day
-
-          # df['date'].max() may come back as a pandas Timestamp; normalise so the
-          # comparison and the subtraction below are both plain date arithmetic.
-          latest_date = pd.Timestamp(latest_date).date()
-
-          if latest_date == expected_date:
-            print(f"✓ HEALTHY: data current ({latest_date})")
-            with open('/tmp/freshness_status', 'w') as f:
-              f.write('HEALTHY')
-          else:
-            days_stale = (expected_date - latest_date).days
-            print(f"⚠ STALE: data is {days_stale} trading days old ({latest_date}, expected {expected_date})")
-            with open('/tmp/freshness_status', 'w') as f:
-              f.write(f'STALE:{days_stale}')
-            sys.exit(1)
-          EOF
+          python -m engine.health_check --strict
 
       # Failure-only. The daily report email was retired 2026-08-18 as noise; this is
       # the opposite — it fires only when something is actually broken. Email rather

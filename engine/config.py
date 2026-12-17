@@ -230,6 +230,19 @@ KALEIDO_SCALE_FACTOR: float = 2.0
 attachments stay legible when pinch-zoomed on a phone, independent of the
 fixed display width set in report.py (D-06, 2026-07 email remodel)."""
 
+# ── Option-chain feed ────────────────────────────────────────────────────────
+
+CHAIN_FEED_LIVE: bool = False
+"""Cboe blocked automated access to its delayed-quote chains after the 2026-11-18 session
+(Cloudflare 403 on cdn-api.cboe.com), and its delayed-quotes page prohibits auto-extraction.
+Do NOT work around that with spoofed headers. While False, the stored chains are a frozen
+research archive and only the published vol-index history and index closes refresh daily.
+Set True only after wiring a feed we are permitted to use into data_loader.load_chain."""
+
+VOL_INDEX_MAX_LAG_SESSIONS: int = 1
+"""Sessions the VIX store may trail the NYSE calendar and still count as healthy. Cboe
+posts the VIX close around 02:00 UTC, after the last scheduled run of the session."""
+
 # ── Vol-index data layer ─────────────────────────────────────────────────────
 
 # Default CBOE vol-index symbols fetched by refresh_vol_indices(). VIX9D/VIX3M are SPY term-structure siblings; VXN/RVX are QQQ/IWM 30-day levels. Add symbols here — not in vol_index.py — per D-02.

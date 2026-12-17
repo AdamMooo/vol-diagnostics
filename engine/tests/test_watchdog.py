@@ -34,6 +34,7 @@ def test_stored_latest_date_reads_max(tmp_path):
 
 
 def test_stale_data_notifies_and_exits_nonzero(tmp_path, monkeypatch):
+    monkeypatch.setattr("engine.config.CHAIN_FEED_LIVE", True)  # chain-store path
     p = tmp_path / "gex_snapshots.parquet"
     pd.DataFrame({"date": [datetime.date(2026, 8, 10)]}).to_parquet(p)
 
@@ -48,6 +49,7 @@ def test_stale_data_notifies_and_exits_nonzero(tmp_path, monkeypatch):
 
 
 def test_healthy_data_sends_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr("engine.config.CHAIN_FEED_LIVE", True)  # chain-store path
     p = tmp_path / "gex_snapshots.parquet"
     future = datetime.date.today() + datetime.timedelta(days=30)
     pd.DataFrame({"date": [future]}).to_parquet(p)

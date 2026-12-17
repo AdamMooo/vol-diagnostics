@@ -2,9 +2,11 @@
 
 [![Daily Vol Report](https://github.com/AdamMooo/vol-diagnostics/actions/workflows/daily-report.yml/badge.svg)](https://github.com/AdamMooo/vol-diagnostics/actions/workflows/daily-report.yml)
 
-Implied-vol and dealer-gamma diagnostics for **SPY, QQQ, IWM** — built for an index income-sleeve PM (covered calls / cash-secured puts). It pulls live CBOE delayed-quote chains plus the free CBOE vol-index history, and surfaces how expensive protection is, where on the surface that expensiveness sits, how the surface is moving, and how dealer positioning is likely to behave.
+Implied-vol and dealer-gamma diagnostics for **SPY, QQQ, IWM** — built for an index income-sleeve PM (covered calls / cash-secured puts). It combines a self-collected archive of CBOE option chains with the free CBOE vol-index history, and surfaces how expensive protection is, where on the surface that expensiveness sits, how the surface is moving, and how dealer positioning is likely to behave.
 
 **Descriptive only — no trade signals, no predictive claims.**
+
+> **Data status (Dec 2026).** Cboe closed automated access to its free delayed option chains after the Nov 18, 2026 session. The chains collected up to then — daily SPY/QQQ/IWM snapshots from May 6, with full surfaces from May 28 (118 sessions, ~600k quotes) — are kept as a fixed historical archive. **Risk Lens** and the **VRP percentile** still update every trading day from Cboe's published vol-index history. `config.CHAIN_FEED_LIVE` is the switch if a licensed feed is ever added.
 
 Current metrics: VRP percentile (vol-index − RV20 ranked over a 252-session window), IV30, 25Δ skew, an interactive 3D implied-vol surface (OTM convention, log-moneyness), surface evolution (ΔIV at 5/10/20-day horizons), net GEX (≤20 DTE), γ-flip, and OI walls — each shown as a raw, labeled number with percentile context where enough history exists.
 
@@ -19,7 +21,7 @@ pip install -r requirements.txt
 streamlit run app.py            # http://localhost:8501
 ```
 
-Data is entirely free — CBOE delayed-quote JSON (chains), CBOE vol-index CSVs, yfinance closes, and the FRED `^IRX` risk-free rate. No API key, no vendor feed.
+Data is entirely free — archived CBOE delayed-quote chains (through Nov 18, 2026), CBOE vol-index CSVs, yfinance closes, and the FRED `^IRX` risk-free rate. No API key, no vendor feed.
 
 The dashboard runs against whatever history is in `out/`; it starts clean with none. Daily snapshots are what accrue the chain-derived metrics over time.
 
@@ -60,7 +62,7 @@ If SSH fails, check the key's permissions first — `stat -c '%a' ~/.ssh/vol-dia
 | **Positioning** | OI-led — GEX is demoted (capped ≤20 DTE, labeled a model construct); call/put walls labeled **(model)** vs **(raw OI)** so the two are never confused |
 | **Methodology & Assumptions** | Full caveat block: free CBOE feed (no OPRA), CBOE American option model, live `^IRX` rate, all filters explicit, model-construct tags on γ-flip + walls, dealer-positioning assumption |
 
-Chains are fetched from the CBOE CDN on first load (no auth) and cached 6 hours per ticker (`config.CACHE_TTL_TICKER`). A parquet snapshot written daily by `run_daily` feeds the history and evolution views.
+Chain views read the stored parquet archive; `run_daily` refreshes the vol indices and Risk Lens each trading day.
 
 ## Severity monitor & alerts
 

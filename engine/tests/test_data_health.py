@@ -12,6 +12,12 @@ import pandas_market_calendars as mcal
 import pytest
 
 
+@pytest.fixture
+def live_chain_feed(monkeypatch):
+    """These cases cover the live-feed path, kept for when a permitted feed is wired in."""
+    monkeypatch.setattr("engine.config.CHAIN_FEED_LIVE", True)
+
+
 # ---------------------------------------------------------------------------
 # run_daily idempotency tests
 # ---------------------------------------------------------------------------
@@ -65,6 +71,7 @@ class TestAlreadyCollectedToday:
             assert _already_collected_today(datetime.date(2026, 6, 25)) is False
 
 
+@pytest.mark.usefixtures("live_chain_feed")
 class TestRunIdempotencyGuard:
     """Integration test: run() skips when data already collected."""
 
@@ -96,6 +103,7 @@ class TestRunIdempotencyGuard:
 # health_check tests
 # ---------------------------------------------------------------------------
 
+@pytest.mark.usefixtures("live_chain_feed")
 class TestHealthCheck:
     """Tests for the health_check module."""
 

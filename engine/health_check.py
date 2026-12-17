@@ -18,6 +18,7 @@ from datetime import date, datetime, timedelta
 import pandas_market_calendars as mcal
 import pytz
 
+from engine import config
 from engine.config import TICKER_VOL_INDEX, VRP_DEEP_LOOKBACK_SESSIONS
 from engine.session import ET, latest_session, DATA_CUTOFF_HOUR, DATA_CUTOFF_MIN
 from engine.data.oi_history import list_oi_dates
@@ -58,12 +59,44 @@ def _last_expected_session(today: date | None = None) -> date:
     return latest_session(now_et, cutoff_hour=DATA_CUTOFF_HOUR, cutoff_min=DATA_CUTOFF_MIN)
 
 
+def _check_archive_health(expected: date, verbose: bool) -> dict:
+    """Health while the chain feed is retired: the live vol indices must be current, and
+    the chain archive must still be there (its age is expected, its absence is data loss)."""
+    results = {}
+    for ticker, symbol in TICKER_VOL_INDEX.items():
+        vol = load_vol_index(symbol)
+        latest = None if vol.empty else vol["date"].max()
+        gap = None if latest is None else len(
+            [d for d in get_nyse_sessions(latest, expected) if d > latest]) if latest < expected else 0
+        archived = list_available_dates(ticker)
+        if not archived:
+            status = "ARCHIVE MISSING"
+        elif gap is None:
+            status = "MISSING"
+        elif gap > config.VOL_INDEX_MAX_LAG_SESSIONS:
+            status = f"STALE ({gap} sessions behind)"
+        else:
+            status = "OK"
+        results[ticker] = {"status": status, "latest": str(latest) if latest else "none",
+                           "expected": str(expected), "gap": gap}
+        if verbose:
+            print(f"  {ticker}: [{status}] {symbol} latest={latest or 'none'} expected={expected} "
+                  f"· chain archive {len(archived)} sessions"
+                  + (f" through {max(archived)}" if archived else ""))
+    healthy = all(r["status"] == "OK" for r in results.values())
+    if verbose:
+        print(f"\nOverall: {'HEALTHY' if healthy else 'UNHEALTHY'} (chain archive mode)")
+    return {"healthy": healthy, "expected": str(expected), "tickers": results}
+
+
 def check_health(verbose: bool = True) -> dict:
     """Check all tickers for stale or missing data.
 
     Returns {"healthy": bool, "tickers": {ticker: {status, latest, expected, gap}}}
     """
     expected = _last_expected_session()
+    if not config.CHAIN_FEED_LIVE:
+        return _check_archive_health(expected, verbose)
     results = {}
     all_healthy = True
 

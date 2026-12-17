@@ -24,6 +24,7 @@ from pathlib import Path
 import pandas as pd
 import pandas_market_calendars as mcal
 
+from engine import config
 from engine.session import ET, latest_session
 
 
@@ -86,7 +87,11 @@ def main() -> None:
                     "The dashboard is now serving whatever it last had."])
             sys.exit(1)
 
-    latest = stored_latest_date(args.dest / "gex_snapshots.parquet")
+    # Chains are a frozen archive while the feed is retired, so watch what still moves.
+    allowed, store = args.max_sessions_behind, "gex_snapshots.parquet"
+    if not config.CHAIN_FEED_LIVE:
+        allowed, store = max(allowed, config.VOL_INDEX_MAX_LAG_SESSIONS), "vol_index/VIX.parquet"
+    latest = stored_latest_date(args.dest / store)
     expected = latest_session(datetime.datetime.now(ET))
 
     if latest is None:
@@ -95,14 +100,13 @@ def main() -> None:
         sys.exit(1)
 
     behind = sessions_behind(latest, expected)
-    if behind > args.max_sessions_behind:
+    if behind > allowed:
         notify(
             f"[vol-diagnostics] no data for {behind} trading session(s)",
             [f"Latest stored session: <b>{latest}</b>",
              f"Most recent session that should exist: <b>{expected}</b>",
              "All three scheduled collection attempts have passed for that session.",
-             "A missed session's option chain cannot be backfilled — Cboe serves only "
-             "a current snapshot."],
+             f"Store checked: <code>{store}</code>"],
         )
         print(f"[watchdog] STALE: {behind} session(s) behind ({latest} < {expected})")
         sys.exit(1)

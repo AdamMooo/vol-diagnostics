@@ -16,9 +16,10 @@ python -m engine.restore_from_oci \
 echo "[entrypoint] Validating restored data freshness..."
 python -m engine.health_check --strict 2>&1 \
   || {
-    echo "[entrypoint] FATAL: Restored data failed freshness check (stale or incomplete)."
-    echo "[entrypoint] Do not serve stale data to users."
-    exit 1
+    # Warn, don't exit: under `restart: unless-stopped` an exit is a crash loop, and a feed
+    # outage took the whole site down with it (2026-11 → 12). The dashboard dates every
+    # number and shows its own staleness banner.
+    echo "[entrypoint] WARN: restored data failed the freshness check — serving with the stale banner."
   }
 
 if [[ $# -gt 0 ]]; then
@@ -26,5 +27,5 @@ if [[ $# -gt 0 ]]; then
   exec "$@"
 fi
 
-echo "[entrypoint] ✓ Fresh data restored and validated. Starting dashboard."
+echo "[entrypoint] ✓ Data restored. Starting dashboard."
 exec streamlit run app.py
