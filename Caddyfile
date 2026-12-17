@@ -3,5 +3,16 @@
 # to get a Let's Encrypt cert for without needing a purchased domain. If the
 # server's IP ever changes, update this to match.
 40.233.113.63.nip.io {
-    reverse_proxy dashboard:8501
+    encode gzip
+    # /        the public Vol Lab page: static files, up even when the dashboard is not
+    # /desk/   the Streamlit dashboard (server.baseUrlPath = desk)
+    redir /desk /desk/
+    handle /desk/* {
+        reverse_proxy dashboard:8501
+    }
+    handle {
+        root * /srv/site
+        header Cache-Control "no-cache"
+        file_server
+    }
 }

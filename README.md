@@ -10,6 +10,18 @@ Implied-vol and dealer-gamma diagnostics for **SPY, QQQ, IWM** — built for an 
 
 Current metrics: VRP percentile (vol-index − RV20 ranked over a 252-session window), IV30, 25Δ skew, an interactive 3D implied-vol surface (OTM convention, log-moneyness), surface evolution (ΔIV at 5/10/20-day horizons), net GEX (≤20 DTE), γ-flip, and OI walls — each shown as a raw, labeled number with percentile context where enough history exists.
 
+## Vol Lab: the front page
+
+`site/` is a static page (hand-written JavaScript, no libraries) served at `/`; the Streamlit dashboard is at `/desk/`. It covers arbitrage-aware SVI, variance-swap replication against VIX, Heston, skew scaling, the skew-stickiness ratio and surface PCA, on the frozen archive.
+
+```bash
+python -m engine.vollab.build      # ~10 min: fits, statistics -> engine/vollab/results/
+python -m engine.vollab.export     # seconds: site/vol.json
+python -m http.server -d site      # preview at http://localhost:8000
+```
+
+Only fitted parameters and statistics are committed, never raw quotes.
+
 ## Setup
 
 Runs on Linux, macOS, WSL, or native Windows — Python 3.11+, no platform-specific steps.

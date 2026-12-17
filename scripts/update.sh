@@ -19,6 +19,8 @@ echo "      HEAD is ${GIT_SHA:0:12}"
 
 echo "[2/4] Rebuilding containers..."
 docker compose up -d --build
+# A changed Caddyfile is a new file behind the old bind mount, so restart to pick it up.
+docker compose restart caddy
 
 # `docker compose ps` saying "Up" proves nothing: under `restart: unless-stopped`
 # a failed build leaves the OLD container running and reporting healthy. The only

@@ -197,7 +197,7 @@ Long enough to see regime shifts; short enough to fit in one screen."""
 
 # ── Dashboard links (email → dashboard) ────────────────────────────────────────
 
-DASHBOARD_METHODOLOGY_URL: str = "https://40.233.113.63.nip.io"
+DASHBOARD_METHODOLOGY_URL: str = "https://40.233.113.63.nip.io/desk/"
 """Target for the single 'Methodology' link in the daily email (Plan 27-04).
 Replaces the old inline methodology caveat banner + glossary + deep-methodology
 footer — the sole reader authored the methodology, so the fixed prose was pure
