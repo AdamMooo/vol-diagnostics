@@ -35,7 +35,7 @@
 
 <section id="smile">
 <h2>1. SVI and butterfly arbitrage</h2>
-<p>For each expiry I fit Gatheral’s raw SVI <span class="cite">[<a href="#r-svi">9</a>]</span> to total implied variance $w=\sigma^2T$, with $k=\ln(K/F)$:</p>
+<p>For each expiry I fit Gatheral’s raw SVI <span class="cite">[<a href="#r-svi">8</a>]</span> to total implied variance $w=\sigma^2T$, with $k=\ln(K/F)$:</p>
 $$w(k)=a+b\left(\rho\,(k-m)+\sqrt{(k-m)^2+s^2}\right)\tag{1}$$
 <p>The median error on SPY is <span data-v="rmse"></span> vol points. A small error does not make a smile tradeable, though. The risk-neutral density of $\ln(S_T/F)$ is</p>
 $$p(k)=\frac{g(k)}{\sqrt{2\pi w}}\,e^{-d_2^2/2},\qquad\br g=\left(1-\frac{k w'}{2w}\right)^{2}-\frac{w'^2}{4}\left(\frac1w+\frac14\right)+\frac{w''}{2}\tag{2}$$
@@ -45,7 +45,7 @@ $$p(k)=\frac{g(k)}{\sqrt{2\pi w}}\,e^{-d_2^2/2},\qquad\br g=\left(1-\frac{k w'}{
   <div class="knobs" id="knobs"></div>
   <p class="verdict" id="verdict" role="status"></p>
   <div class="three"><div><h3>Implied vol, %</h3><svg id="cSmile" class="c"></svg></div><div><h3>$g(k)$</h3><svg id="cG" class="c"></svg></div><div><h3>Density $p(k)$, and the lognormal (dashed)</h3><svg id="cDens" class="c"></svg></div></div>
-  <figcaption><b>Figure 2.</b> Two fitted SPY smiles and Axel Vogt’s counterexample <span class="cite">[<a href="#r-gj">11</a>]</span>, whose smile looks ordinary but whose $g$ goes negative. The sliders move the five parameters.</figcaption>
+  <figcaption><b>Figure 2.</b> Two fitted SPY smiles and Axel Vogt’s counterexample <span class="cite">[<a href="#r-gj">10</a>]</span>, whose smile looks ordinary but whose $g$ goes negative. The sliders move the five parameters.</figcaption>
 </figure>
 </section>
 
@@ -59,9 +59,9 @@ $$\sigma_{VS}^2=\frac2T\int_0^\infty\frac{O(K)}{K^2}\,dK\tag{3}$$
 
 <section id="skew">
 <h2>3. Term structure of skew, and Heston</h2>
-<p>Write $\mathcal S(T)=\partial\sigma/\partial k\,|_{k=0}$. Under Heston <span class="cite">[<a href="#r-vs">10</a>, <a href="#r-heston">13</a>]</span>,</p>
+<p>Write $\mathcal S(T)=\partial\sigma/\partial k\,|_{k=0}$. Under Heston <span class="cite">[<a href="#r-vs">9</a>, <a href="#r-heston">12</a>]</span>,</p>
 $$\begin{gathered}dv=\kappa(\theta-v)\,dt+\xi\sqrt v\,dZ,\\[6pt]\mathcal S(T)\xrightarrow[T\to0]{}\frac{\rho\,\xi}{4\sqrt{v_0}},\qquad \mathcal S(T)\sim\frac1T\ \text{ for large }T\end{gathered}\tag{4}$$
-<p>while a rough-volatility kernel gives a power law, $\mathcal S(T)\propto T^{H-1/2}$ <span class="cite">[<a href="#r-fuk">8</a>, <a href="#r-gjr">12</a>]</span> (<a href="math.html#skew">derivation</a>).</p>
+<p>while a rough-volatility kernel gives a power law, $\mathcal S(T)\propto T^{H-1/2}$ <span class="cite">[<a href="#r-fuk">7</a>, <a href="#r-gjr">11</a>]</span> (<a href="math.html#skew">derivation</a>).</p>
 <p id="skewText"></p>
 <figure><div class="seg" id="skTick" role="group" aria-label="Underlying"></div><svg id="cSkew" class="c"></svg><figcaption><b>Figure 4.</b> Median $|\mathcal S(T)|$ over all sessions, log-log. Heston is recalibrated to each session.</figcaption></figure>
 </section>
@@ -73,7 +73,7 @@ $$d\sigma_{ATM}=R\;\mathcal S\;d\ln S\tag{5}$$
 <p>$R=0$ is sticky delta and $R=1$ is sticky strike. At a fixed strike, vol moves by $(R-1)\,\mathcal S\,d\ln S$, so the minimum-variance delta is</p>
 $$\Delta_{MV}=\Delta_{BS}+\frac{\mathcal V}{S}\,(R-1)\,\mathcal S\tag{6}$$
 <p id="ssrText"></p>
-<figure><div class="pair"><svg id="cScat" class="c"></svg><svg id="cSsr" class="c"></svg></div><figcaption><b>Figure 5.</b> Left: daily changes at 30 days on SPY, in vol points. Right: $R$ by maturity with 95% Newey–West intervals <span class="cite">[<a href="#r-nw">15</a>]</span>.</figcaption></figure>
+<figure><div class="pair"><svg id="cScat" class="c"></svg><svg id="cSsr" class="c"></svg></div><figcaption><b>Figure 5.</b> Left: daily changes at 30 days on SPY, in vol points. Right: $R$ by maturity with 95% Newey–West intervals <span class="cite">[<a href="#r-nw">14</a>]</span>.</figcaption></figure>
 </section>
 
 <section id="factors">
@@ -101,7 +101,6 @@ $$\Delta_{MV}=\Delta_{BS}+\frac{\mathcal V}{S}\,(R-1)\,\mathcal S\tag{6}$$
 <li id="r-bl">Breeden, D. T. and Litzenberger, R. H. (1978). Prices of state-contingent claims implicit in option prices. <i>Journal of Business</i>, 51(4), 621–651.</li>
 <li id="r-cm">Carr, P. and Madan, D. (1998). Towards a theory of volatility trading. In R. Jarrow (ed.), <i>Volatility</i>, 417–427. Risk Books.</li>
 <li id="r-cboe">Cboe Global Markets. <i>Cboe Volatility Index (VIX) mathematics methodology</i>.</li>
-<li id="r-fg">Friz, P. K. and Gatheral, J. (2024). Computing the SSR. arXiv preprint.</li>
 <li id="r-fuk">Fukasawa, M. (2017). Short-time at-the-money skew and rough fractional volatility. <i>Quantitative Finance</i>, 17(2), 189–198.</li>
 <li id="r-svi">Gatheral, J. (2004). A parsimonious arbitrage-free implied volatility parameterization. Global Derivatives &amp; Risk Management, Madrid.</li>
 <li id="r-vs">Gatheral, J. (2006). <i>The Volatility Surface: A Practitioner’s Guide</i>. Wiley.</li>

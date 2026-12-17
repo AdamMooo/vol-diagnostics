@@ -24,7 +24,7 @@ $$c_w=\frac{\varphi(d_1)}{2\sqrt w},\qquad c_{kk}-c_k=2c_w,\qquad\br \frac{c_{kw
 $$\begin{aligned}\frac{K^2C_{KK}}{F}&=(c_{kk}-c_k)+w'(2c_{kw}-c_w)+w'^2c_{ww}+w''c_w\\&=2c_w\left[1-\frac{kw'}{w}+\frac{k^2w'^2}{4w^2}-\frac{w'^2}4\left(\frac1w+\frac14\right)+\frac{w''}2\right]\br =2c_w\,g(k).\end{aligned}$$
 <p>The first three terms are the square in $g$. Changing variable from $K$ to $k$ multiplies the density by $K$, and $e^{-k}\varphi(d_1)=\varphi(d_2)$, so</p>
 $$p(k)=K\,C_{KK}=\frac{\varphi(d_2)}{\sqrt w}\,g(k).$$
-<p>The Gaussian factor is positive, so the sign of the density is the sign of $g$ <span class="cite">[<a href="#r-gj">11</a>]</span>. For SVI, $w'$ and $w''$ are closed forms and no price is ever differenced.</p>
+<p>The Gaussian factor is positive, so the sign of the density is the sign of $g$ <span class="cite">[<a href="#r-gj">10</a>]</span>. For SVI, $w'$ and $w''$ are closed forms and no price is ever differenced.</p>
 </section>
 
 <section id="varswap">
@@ -38,7 +38,7 @@ $$-\ln\frac{F_T}{F_0}=-\frac{F_T-F_0}{F_0}\br +\int_0^{F_0}\frac{(K-F_T)^+}{K^2}
 
 <section id="heston">
 <h2>C. Pricing Heston without missing the spike</h2>
-<p>With $\phi_T(u)=\mathbb E[e^{iu\ln(F_T/F)}]$ in the numerically stable form of Albrecher et al. <span class="cite">[<a href="#r-albrecher">1</a>]</span>, Lewis’s single-integral formula <span class="cite">[<a href="#r-lewis">14</a>]</span> is</p>
+<p>With $\phi_T(u)=\mathbb E[e^{iu\ln(F_T/F)}]$ in the numerically stable form of Albrecher et al. <span class="cite">[<a href="#r-albrecher">1</a>]</span>, Lewis’s single-integral formula <span class="cite">[<a href="#r-lewis">13</a>]</span> is</p>
 $$\frac CF=1-\frac{e^{k/2}}\pi\int_0^\infty\mathrm{Re}\left[e^{-iuk}\,\phi_T\!\left(u-\tfrac i2\right)\right]\frac{du}{u^2+\frac14}.$$
 <p>The integrand lives on two scales. The factor $1/(u^2+\frac14)$ is a spike of width about ½ at the origin, while $\phi_T$ decays only by $u\sim1/\sqrt{\bar vT}$, which is in the tens at a week. A grid long enough for the tail puts almost no nodes on the spike.</p>
 <p>A Black-Scholes price has the same spike. Let $\bar v$ be Heston’s expected average variance, for which $\phi^{BS}_T(u-\frac i2)=e^{-\frac12\bar vT(u^2+\frac14)}$, and integrate only the difference:</p>
@@ -51,7 +51,7 @@ $$\frac CF=c(k,\bar vT)\br -\frac{e^{k/2}}\pi\int_0^\infty\mathrm{Re}\left[e^{-i
 <h2>D. Short-maturity skew</h2>
 <p><b>Heston.</b> Let $x=\ln(S/S_0)$. Over a short time, $d\langle x,v\rangle=\rho\,\xi\,v\,dt$ and $d\langle x\rangle=v\,dt$, so regressing variance on the log-price gives slope $\rho\xi$. A path that ends at $k$ goes there roughly in a straight line, so the variance it sees averages</p>
 $$\bar v(k)\approx v_0+\tfrac12\rho\,\xi\,k\quad\br \Longrightarrow\quad\sigma(k)\approx\sqrt{v_0}+\frac{\rho\,\xi}{4\sqrt{v_0}}\,k .$$
-<p>This is a heuristic for the known limit <span class="cite">[<a href="#r-vs">10</a>]</span>: the skew tends to a constant. For the median SPY calibration it is <span data-v="lim"></span>.</p>
+<p>This is a heuristic for the known limit <span class="cite">[<a href="#r-vs">9</a>]</span>: the skew tends to a constant. For the median SPY calibration it is <span data-v="lim"></span>.</p>
 <p><b>General kernel.</b> Now let forward variances move as $d\xi_t^u=\xi_t^u\,\eta\,(u-t)^{H-1/2}dZ_t$, with a flat initial curve at $\sigma^2$. To first order in $\eta$, Bergomi and Guyon’s expansion <span class="cite">[<a href="#r-bg">3</a>]</span> gives</p>
 $$\mathcal S(T)=\frac{\rho\,\eta}{2T^2}\int_0^T\!\!\int_t^T(u-t)^{H-1/2}du\,dt\br =\frac{\rho\,\eta}{2\left(H+\frac12\right)\left(H+\frac32\right)}\,T^{H-1/2}.$$
 <p>$H=\tfrac12$ with $\eta=\xi/\sigma$ returns the Heston limit. $H<\tfrac12$ gives the power law seen in the data.</p>
@@ -75,7 +75,6 @@ $$R=\frac1{\mathcal S}\frac{d\sigma_{ATM}}{d\ln S}=H+\tfrac32 .$$
 <li id="r-bl">Breeden, D. T. and Litzenberger, R. H. (1978). Prices of state-contingent claims implicit in option prices. <i>Journal of Business</i>, 51(4), 621–651.</li>
 <li id="r-cm">Carr, P. and Madan, D. (1998). Towards a theory of volatility trading. In R. Jarrow (ed.), <i>Volatility</i>, 417–427. Risk Books.</li>
 <li id="r-cboe">Cboe Global Markets. <i>Cboe Volatility Index (VIX) mathematics methodology</i>.</li>
-<li id="r-fg">Friz, P. K. and Gatheral, J. (2024). Computing the SSR. arXiv preprint.</li>
 <li id="r-fuk">Fukasawa, M. (2017). Short-time at-the-money skew and rough fractional volatility. <i>Quantitative Finance</i>, 17(2), 189–198.</li>
 <li id="r-svi">Gatheral, J. (2004). A parsimonious arbitrage-free implied volatility parameterization. Global Derivatives &amp; Risk Management, Madrid.</li>
 <li id="r-vs">Gatheral, J. (2006). <i>The Volatility Surface: A Practitioner’s Guide</i>. Wiley.</li>
