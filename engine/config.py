@@ -38,7 +38,7 @@ MIN_DTE: int = 1
 """Exclude 0DTE options. BS gamma and charm are mathematically singular at T→0
 ATM; vanna approaches zero cleanly. Mixing 0DTE in would require invented T_min
 floors for two of three Greek columns and not the third, producing inconsistent
-treatment. See .planning/milestones/v3.1-SCOPE.md."""
+treatment."""
 
 MAX_IV: float = 3.0
 """Drop options with IV > 300%. These are stale/garbage CBOE quotes that

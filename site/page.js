@@ -73,7 +73,17 @@ function hero(D) {
     return Array.from({ length: NZ }, (_, i) => { const q = Math.floor(i / U), h = i % U / U; return h ? rows[q].map((_, j) => cubic(at(rows, q - 1, nz)[j], rows[q][j], at(rows, q + 1, nz)[j], at(rows, q + 2, nz)[j], h)) : rows[q]; });
   }
   const fineT = Array.from({ length: NT }, (_, j) => { const q = Math.floor(j / U); return j % U ? (tn[q] + tn[q + 1]) / 2 : tn[q]; });
-  function proj(x, y, z) {
+  let fit = [1, 0, 0];
+  const proj = (x, y, z) => { const p = proj0(x, y, z); p[0] = p[0] * fit[0] + fit[1]; p[1] = p[1] * fit[0] + fit[2]; return p; };
+  function setFit(v) {   // keep the box, the surface and the axis labels inside the canvas
+    fit = [1, 0, 0]; const q = [];
+    for (const a of [0, 1]) for (const b of [0, 1]) for (const c of [0, 1]) q.push(proj0(a, b, c));
+    v.forEach((r, i) => r.forEach((z, j) => q.push(proj0(i / (NZ - 1), fineT[j], hgt(z)))));
+    const xs = q.map(p => p[0]), ys = q.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), L = W < 600 ? 50 : 58, R = 74, T = 12, B = 34;
+    const k = Math.min((W - L - R) / (x1 - x0), (H - T - B) / (y1 - y0));
+    fit = [k, L + (W - L - R - k * (x1 - x0)) / 2 - k * x0, T + (H - T - B - k * (y1 - y0)) / 2 - k * y0];
+  }
+  function proj0(x, y, z) {
     const X = (x - .5) * 1.55, Y = (y - .5) * 1.35, Z = (z - .4) * .92 * tall, c = Math.cos(yaw), s = Math.sin(yaw);
     const a = X * c - Y * s, b = X * s + Y * c, cp = Math.cos(pitch), sp = Math.sin(pitch);
     const depth = b * cp - Z * sp, k = 3.4 / (3.4 + depth), R = Math.min(H * .66, W * (W < 600 ? .33 : .44));
@@ -82,6 +92,7 @@ function hero(D) {
   const hgt = v => (v - lo) / (hi - lo);
   function draw() {
     const v = frame(t); tall = Math.min(1, 1.12 / hgt(Math.max(...v.flat()))); // a shock squeezes the axis instead of leaving the frame
+    setFit(v);
     g.clearRect(0, 0, W, H);
     const line = (a, b, c, w = 1) => { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.strokeStyle = c; g.lineWidth = w; g.stroke(); };
     // which walls face away from the viewer
@@ -95,7 +106,7 @@ function hero(D) {
     // labels on the near edges, pushed outwards from the centre
     const c0 = proj(.5, .5, 0), tag = (p, s, d = 20) => { const a = Math.atan2(p[1] - c0[1], p[0] - c0[0]); g.textAlign = Math.cos(a) > .35 ? "left" : Math.cos(a) < -.35 ? "right" : "center"; g.fillText(s, p[0] + d * Math.cos(a), p[1] + d * Math.sin(a)); };
     for (const q of zt) tag(proj(zx(q), 1 - by, 0), q === 0 ? "at the money" : minus(q) + " sd");
-    for (const q of dt) tag(proj(1 - bx, dx(q), 0), q + " days");
+    for (const q of dt) if (W >= 600 || q > 10) tag(proj(1 - bx, dx(q), 0), q + " days");
     const ex = [bx, 1 - by], ey = [1 - bx, by], E = proj(...ex, 0)[0] < proj(...ey, 0)[0] ? ex : ey;
     g.textAlign = "right"; for (const q of vt) if (q > lo) { const p = proj(...E, hgt(q)); g.fillText(q + "%", p[0] - 10, p[1]); }
 
@@ -261,8 +272,16 @@ function lewis(D) {
   let cur = 0; segs($("#intTick"), I.cases.map(c => c.dte + " days"), i => go(cur = i)); go(0); return () => go(cur);
 }
 
-const tex = e => window.renderMathInElement && renderMathInElement(e, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
+const tex = e => window.renderMathInElement && renderMathInElement(e, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false, macros: { "\\br": "" } });
+const narrow = innerWidth < 620;
+for (const e of [...document.querySelectorAll("main p, main section, main")]) for (const n of e.childNodes) if (n.nodeType === 3 && n.data.includes("$$"))
+  n.data = n.data.replace(/\$\$([\s\S]*?)(\\tag\{\d\})?\$\$/g, (_, m, tag = "") => {
+    if (!narrow || !m.includes("\\br")) return "$$" + m.replace(/\\br /g, " ") + tag + "$$";
+    return m.includes("aligned") ? "$$" + m.replace(/\\br /g, "\\\\&") + tag + "$$" : "$$\\begin{gathered}" + m.replace(/(\\qquad|\\quad)?\s*\\br /g, "\\\\[6pt]") + "\\end{gathered}" + tag + "$$";
+  });
 tex(document.body);
+const fitMath = () => document.querySelectorAll(".katex-display").forEach(e => { e.style.fontSize = ""; const r = e.clientWidth / e.scrollWidth; if (r < 1) e.style.fontSize = Math.max(.6, r * .985) + "em"; });
+fitMath(); document.fonts.ready.then(fitMath); addEventListener("resize", fitMath);
 fetch("vol.json").then(r => { if (!r.ok) throw 0; return r.json(); }).then(D => {
   const S = D.stats, s = S.SPY, r30 = s.ssr.find(q => q.dte === 30), r14 = s.ssr[0], k = s.skew_term, H = .5 + k.exponent, h = s.heston, I = D.integrand.params;
   const vals = { slices: ["SPY", "QQQ", "IWM"].reduce((a, t) => a + S[t].slices, 0).toLocaleString("en-US"), rmse: s.rmse_med.toFixed(2), vixcorr: S.VIX.corr.toFixed(3), vixd: S.VIX.corr_changes.toFixed(2), vixbias: Math.abs(S.VIX.bias).toFixed(2), ssr30: r30.ssr.toFixed(2), ssrb: s.ssr_bumped.toFixed(2), arbraw: pc(s.arb_free_raw), arb: pc(s.arb_free), cal: pc(s.calendar.violated / s.calendar.pairs), hrmse: h.rmse_med.toFixed(1), lim: fx(I[4] * I[3] / 4 / Math.sqrt(I[0])) };

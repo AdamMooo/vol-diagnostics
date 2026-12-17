@@ -30,7 +30,7 @@ INDEX_TICKERS = ["SPY", "QQQ", "IWM"]
 SERIES_NAMES = ["gex_snapshots", "surface_history", "vol_index", "oi_history"]
 
 # Model-ready minimum session-depth targets per series. Numbers must match
-# .planning/notes/MODEL-READY-DATA-SPEC.md exactly (Plan 23-04, SCHEMA-01/02) --
+# the model-ready data spec exactly (Plan 23-04, SCHEMA-01/02) --
 # gex_snapshots: GARCH(1,1) sample-size convention (Ng & Lam 2006, 500-1000
 # observations, 750 = literature midpoint). surface_history/oi_history: RV20
 # 251-trading-day (~1yr) "one seasonal cycle" convention -- these are per-day

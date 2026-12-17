@@ -15,21 +15,21 @@ h3{font:500 14px/1.4 "IBM Plex Sans",sans-serif;margin:0 0 8px}
 p{margin-top:0;margin-bottom:16px;text-wrap:pretty}
 ul{padding-left:22px}li{margin-bottom:10px}
 .katex{font-size:1.08em;white-space:nowrap}
-.katex-display{overflow-x:auto;overflow-y:hidden;padding:6px 0;margin:20px auto!important;max-width:720px}
-figure{margin:34px 0 40px;position:relative}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:6px 0;margin:26px auto!important;max-width:720px}
+figure{margin:44px 0 48px;position:relative}
 figcaption{font-size:16.5px;line-height:1.5;color:var(--soft);max-width:720px;margin:16px auto 0}
 figcaption b{color:var(--ink);font-weight:600}
 .stage{position:relative;height:clamp(380px,58vh,600px)}
 #surf{width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}#surf:active{cursor:grabbing}
 .read,.key,.tip,.seg,.btn,.knobs,.c text,.verdict{font-family:"IBM Plex Sans",sans-serif;font-variant-numeric:tabular-nums}
-.read{position:absolute;left:0;top:14px;pointer-events:none;font-size:14px}
-.date{font-size:17px;font-weight:500;margin-bottom:6px}
-dl{display:grid;grid-template-columns:auto auto;gap:1px 16px;margin:0;justify-content:start}dt{color:var(--soft)}dd{margin:0;text-align:right}
+.read{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 28px;font-size:14px;margin-bottom:8px}
+.date{font-size:17px;font-weight:500;min-width:108px}
+dl{display:flex;flex-wrap:wrap;gap:2px 8px;margin:0}dt{color:var(--soft)}dd{margin:0 16px 0 0;min-width:44px}
 .key{position:absolute;right:0;top:18px;display:flex;align-items:center;gap:9px;font-size:14px;color:var(--soft)}.key i{width:120px;height:8px}
 .tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;font-size:14px;line-height:1.4;padding:6px 10px;border-radius:2px;white-space:nowrap;transform:translate(-50%,calc(-100% - 12px));z-index:2}
 .deck{display:flex;align-items:center;gap:22px}
-.seg{display:flex;gap:20px;flex-wrap:wrap}
-.seg button,.btn{font-family:inherit;font-size:15px;line-height:1;color:var(--blue);background:none;border:0;border-bottom:2px solid transparent;padding:10px 0 7px;cursor:pointer}
+.seg{display:flex;gap:4px 20px;flex-wrap:wrap}figure>.seg{margin-bottom:14px}
+.seg button,.btn{font-family:"IBM Plex Sans",sans-serif;font-size:15px;line-height:1;color:var(--blue);background:none;border:0;border-bottom:2px solid transparent;padding:10px 0 7px;cursor:pointer}
 .seg button:hover,.btn:hover{border-color:var(--rule)}
 .seg button[aria-pressed=true]{color:var(--ink);border-color:var(--ink)}
 .btn{min-width:46px;text-align:left}
@@ -47,4 +47,4 @@ dl{display:grid;grid-template-columns:auto auto;gap:1px 16px;margin:0;justify-co
 footer{border-top:1px solid var(--rule);justify-content:flex-start;margin-top:40px}
 .refs p{font-size:17px}
 @media(max-width:860px){.three,.pair,.heats{grid-template-columns:minmax(0,1fr)}.knobs{grid-template-columns:1fr 1fr}}
-@media(max-width:620px){body{font-size:18px}.stage{height:400px}.key{top:auto;bottom:0}.key i{width:80px}.deck{flex-wrap:wrap}.scrub{flex-basis:100%}.katex{font-size:1em}.katex-display>.katex>.katex-html>.tag{position:static;padding-left:20px}.top{flex-wrap:wrap;gap:8px 24px}}
+@media(max-width:620px){body{font-size:18px}.stage{height:300px}.key{top:0}.key i{width:80px}.deck{flex-wrap:wrap}.scrub{flex-basis:100%}.katex{font-size:1em}.katex-display>.katex>.katex-html>.tag{position:static;padding-left:20px}.top{flex-wrap:wrap;gap:8px 24px}}

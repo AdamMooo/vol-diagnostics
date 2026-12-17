@@ -63,7 +63,6 @@ Smoothing locked **0.5**, clip **0.20**, mesh thinned 48×40→36×28 + floor-pr
 - **GEX tenor cap** `config.GEX_MAX_DTE=90` + demoted (LEAPS call tail mis-signed; flipped QQQ +0.57→−0.26B). Lean on OI.
 
 ## NEXT — resume here (2026-06-19)
-1. **UI audit** — launch `gsd-ui-auditor` agent on app.py + gex/surface_interactive.py + card_model.py → spike/UI-REVIEW.md. (Prompt was drafted; user paused before launch — this was the immediate next action.)
 2. **`@st.fragment` de-lag** — wrap surface/video/cards so ticker/mode switch reruns only that region, not full script + iframe remount. Reference: the `ui-skill` (streamlit architecture).
 3. **Close the spike**: merge `spike/vol-surface-beast` → main, `components.html`→`st.iframe`, delete throwaway `spike/` files.
 4. **The "where"** — resume Phase 17 (term) → 17.1 (expected-move **cone**, not full RND).

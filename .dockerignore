@@ -6,7 +6,6 @@ __pycache__/
 .env
 .streamlit/secrets.toml
 .git/
-.planning/
 out/
 *.egg-info/
 .pytest_cache/

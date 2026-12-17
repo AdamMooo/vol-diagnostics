@@ -68,7 +68,7 @@ def load_chain(
              0DTE only. At T→0 ATM, BS gamma and charm are mathematically singular while
              vanna approaches zero cleanly; including 0DTE would require invented T_min
              floors for two of three Greek columns and not the third, producing
-             inconsistent treatment across GEX/VEX/CHEX. See .planning/milestones/v3.1-SCOPE.md.
+             inconsistent treatment across GEX/VEX/CHEX.
     max_iv: drop options with IV above this threshold (stale/garbage quotes).
     """
     url = _CBOE_URL.format(ticker=ticker)

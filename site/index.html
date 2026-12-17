@@ -23,9 +23,9 @@
 <p class="abs">Between May 28 and November 18, 2026 I stored SPY, QQQ and IWM option chains on 118 trading days, 603,511 quotes in all. This page fits <span data-v="slices"></span> smiles to them, rebuilds VIX from the fits, calibrates Heston to every session, and measures how at-the-money vol responds to spot. The algebra is worked through in the <a href="math.html">derivations</a>.</p>
 
 <figure class="hero">
+  <div class="read"><div class="date" id="rDate"></div><dl><dt>spot</dt><dd id="rSpot"></dd><dt>30-day ATM vol</dt><dd id="rAtm"></dd><dt>30-day ATM skew</dt><dd id="rSkew"></dd></dl></div>
   <div class="stage">
     <canvas id="surf" tabindex="0" aria-label="Implied volatility surface over moneyness and maturity, animated through the archive. Drag to rotate."></canvas>
-    <div class="read"><div class="date" id="rDate"></div><dl><dt>spot</dt><dd id="rSpot"></dd><dt>30-day ATM vol</dt><dd id="rAtm"></dd><dt>30-day ATM skew</dt><dd id="rSkew"></dd></dl></div>
     <div class="key"><span id="kLo"></span><i></i><span id="kHi"></span></div>
     <div class="tip" id="tip" hidden></div>
   </div>
@@ -38,7 +38,7 @@
 <p>For each expiry I fit Gatheral’s raw SVI to total implied variance $w=\sigma^2T$, with $k=\ln(K/F)$:</p>
 $$w(k)=a+b\left(\rho\,(k-m)+\sqrt{(k-m)^2+s^2}\right)\tag{1}$$
 <p>The median error on SPY is <span data-v="rmse"></span> vol points. A small error does not make a smile tradeable, though. The risk-neutral density of $\ln(S_T/F)$ is</p>
-$$p(k)=\frac{g(k)}{\sqrt{2\pi w}}\,e^{-d_2^2/2},\qquad g=\left(1-\frac{k w'}{2w}\right)^{2}-\frac{w'^2}{4}\left(\frac1w+\frac14\right)+\frac{w''}{2}\tag{2}$$
+$$p(k)=\frac{g(k)}{\sqrt{2\pi w}}\,e^{-d_2^2/2},\qquad\br g=\left(1-\frac{k w'}{2w}\right)^{2}-\frac{w'^2}{4}\left(\frac1w+\frac14\right)+\frac{w''}{2}\tag{2}$$
 <p>so $g\ge0$ is needed at every strike (<a href="math.html#density">derivation</a>). Fitted freely, <span data-v="arbraw"></span> of SPY smiles satisfy this over the quoted range. Adding a penalty on negative $g$ takes that to <span data-v="arb"></span> and leaves the median error unchanged.</p>
 <figure class="lab">
   <div class="seg" id="preset" role="group" aria-label="Starting smile"></div>
@@ -60,7 +60,7 @@ $$\sigma_{VS}^2=\frac2T\int_0^\infty\frac{O(K)}{K^2}\,dK\tag{3}$$
 <section id="skew">
 <h2>3. Term structure of skew, and Heston</h2>
 <p>Write $\mathcal S(T)=\partial\sigma/\partial k\,|_{k=0}$. Under Heston,</p>
-$$dv=\kappa(\theta-v)\,dt+\xi\sqrt v\,dZ,\qquad \mathcal S(T)\xrightarrow[T\to0]{}\frac{\rho\,\xi}{4\sqrt{v_0}},\qquad \mathcal S(T)\sim\frac1T\ \text{ for large }T\tag{4}$$
+$$dv=\kappa(\theta-v)\,dt+\xi\sqrt v\,dZ,\qquad\br \mathcal S(T)\xrightarrow[T\to0]{}\frac{\rho\,\xi}{4\sqrt{v_0}},\qquad\br \mathcal S(T)\sim\frac1T\ \text{ for large }T\tag{4}$$
 <p>while a rough-volatility kernel gives a power law, $\mathcal S(T)\propto T^{H-1/2}$ (<a href="math.html#skew">derivation</a>).</p>
 <p id="skewText"></p>
 <figure><div class="seg" id="skTick" role="group" aria-label="Underlying"></div><svg id="cSkew" class="c"></svg><figcaption><b>Figure 4.</b> Median $|\mathcal S(T)|$ over all sessions, log-log. Heston is recalibrated to each session.</figcaption></figure>

@@ -19,9 +19,9 @@
 <section id="density">
 <h2>A. The density in terms of total variance</h2>
 <p>Breeden and Litzenberger: the density of $S_T$ is $C_{KK}$. Write the call as $C=F\,c(k,w(k))$ with $c(k,w)=N(d_1)-e^kN(d_2)$. The Black function satisfies</p>
-$$c_w=\frac{\varphi(d_1)}{2\sqrt w},\qquad c_{kk}-c_k=2c_w,\qquad \frac{c_{kw}}{c_w}=\frac12-\frac kw,\qquad \frac{c_{ww}}{c_w}=\frac{k^2}{2w^2}-\frac1{2w}-\frac18.$$
+$$c_w=\frac{\varphi(d_1)}{2\sqrt w},\qquad c_{kk}-c_k=2c_w,\qquad\br \frac{c_{kw}}{c_w}=\frac12-\frac kw,\qquad\br \frac{c_{ww}}{c_w}=\frac{k^2}{2w^2}-\frac1{2w}-\frac18.$$
 <p>Since $K\,\partial_K=\partial_k$, we have $K^2C_{KK}=F\left(\tfrac{d^2}{dk^2}-\tfrac{d}{dk}\right)c(k,w(k))$. Expanding the total derivatives,</p>
-$$\begin{aligned}\frac{K^2C_{KK}}{F}&=(c_{kk}-c_k)+w'(2c_{kw}-c_w)+w'^2c_{ww}+w''c_w\\&=2c_w\left[1-\frac{kw'}{w}+\frac{k^2w'^2}{4w^2}-\frac{w'^2}4\left(\frac1w+\frac14\right)+\frac{w''}2\right]=2c_w\,g(k).\end{aligned}$$
+$$\begin{aligned}\frac{K^2C_{KK}}{F}&=(c_{kk}-c_k)+w'(2c_{kw}-c_w)+w'^2c_{ww}+w''c_w\\&=2c_w\left[1-\frac{kw'}{w}+\frac{k^2w'^2}{4w^2}-\frac{w'^2}4\left(\frac1w+\frac14\right)+\frac{w''}2\right]\br =2c_w\,g(k).\end{aligned}$$
 <p>The first three terms are the square in $g$. Changing variable from $K$ to $k$ multiplies the density by $K$, and $e^{-k}\varphi(d_1)=\varphi(d_2)$, so</p>
 $$p(k)=K\,C_{KK}=\frac{\varphi(d_2)}{\sqrt w}\,g(k).$$
 <p>The Gaussian factor is positive, so the sign of the density is the sign of $g$. For SVI, $w'$ and $w''$ are closed forms and no price is ever differenced.</p>
@@ -32,7 +32,7 @@ $$p(k)=K\,C_{KK}=\frac{\varphi(d_2)}{\sqrt w}\,g(k).$$
 <p>If $dF/F=\sigma_t\,dW$ with any $\sigma_t$, Itô gives $d\ln F=dF/F-\tfrac12\sigma_t^2dt$. Rearranging and taking expectations,</p>
 $$\mathbb E\int_0^T\sigma_t^2\,dt=-2\,\mathbb E\left[\ln\frac{F_T}{F_0}\right].$$
 <p>Any twice-differentiable payoff is a strip of options. For the logarithm, expanding around $F_0$,</p>
-$$-\ln\frac{F_T}{F_0}=-\frac{F_T-F_0}{F_0}+\int_0^{F_0}\frac{(K-F_T)^+}{K^2}dK+\int_{F_0}^\infty\frac{(F_T-K)^+}{K^2}dK.$$
+$$-\ln\frac{F_T}{F_0}=-\frac{F_T-F_0}{F_0}\br +\int_0^{F_0}\frac{(K-F_T)^+}{K^2}dK\br +\int_{F_0}^\infty\frac{(F_T-K)^+}{K^2}dK.$$
 <p>The linear term has zero expectation, which leaves $\sigma_{VS}^2=\frac2T\int_0^\infty O(K)K^{-2}dK.$ With jumps, the first step fails at third order in the jump size, so the replication is no longer exact.</p>
 </section>
 
@@ -42,7 +42,7 @@ $$-\ln\frac{F_T}{F_0}=-\frac{F_T-F_0}{F_0}+\int_0^{F_0}\frac{(K-F_T)^+}{K^2}dK+\
 $$\frac CF=1-\frac{e^{k/2}}\pi\int_0^\infty\mathrm{Re}\left[e^{-iuk}\,\phi_T\!\left(u-\tfrac i2\right)\right]\frac{du}{u^2+\frac14}.$$
 <p>The integrand lives on two scales. The factor $1/(u^2+\frac14)$ is a spike of width about ½ at the origin, while $\phi_T$ decays only by $u\sim1/\sqrt{\bar vT}$, which is in the tens at a week. A grid long enough for the tail puts almost no nodes on the spike.</p>
 <p>A Black-Scholes price has the same spike. Let $\bar v$ be Heston’s expected average variance, for which $\phi^{BS}_T(u-\frac i2)=e^{-\frac12\bar vT(u^2+\frac14)}$, and integrate only the difference:</p>
-$$\frac CF=c(k,\bar vT)-\frac{e^{k/2}}\pi\int_0^\infty\mathrm{Re}\left[e^{-iuk}\left(\phi_T\!\left(u-\tfrac i2\right)-e^{-\frac12\bar vT(u^2+\frac14)}\right)\right]\frac{du}{u^2+\frac14}.$$
+$$\frac CF=c(k,\bar vT)\br -\frac{e^{k/2}}\pi\int_0^\infty\mathrm{Re}\left[e^{-iuk}\left(\phi_T\!\left(u-\tfrac i2\right)-e^{-\frac12\bar vT(u^2+\frac14)}\right)\right]\frac{du}{u^2+\frac14}.$$
 <p>At $u=0$ the two characteristic functions nearly cancel, so the spike is gone. The same 160 nodes then agree with adaptive quadrature to better than 0.0001 vol points in the tested cases.</p>
 <figure><div class="seg" id="intTick" role="group" aria-label="Maturity"></div><div class="pair"><svg id="cRaw" class="c"></svg><svg id="cGap" class="c"></svg></div><figcaption id="intCap"></figcaption></figure>
 </section>
@@ -50,17 +50,17 @@ $$\frac CF=c(k,\bar vT)-\frac{e^{k/2}}\pi\int_0^\infty\mathrm{Re}\left[e^{-iuk}\
 <section id="skew">
 <h2>D. Short-maturity skew</h2>
 <p><b>Heston.</b> Let $x=\ln(S/S_0)$. Over a short time, $d\langle x,v\rangle=\rho\,\xi\,v\,dt$ and $d\langle x\rangle=v\,dt$, so regressing variance on the log-price gives slope $\rho\xi$. A path that ends at $k$ goes there roughly in a straight line, so the variance it sees averages</p>
-$$\bar v(k)\approx v_0+\tfrac12\rho\,\xi\,k\quad\Longrightarrow\quad\sigma(k)\approx\sqrt{v_0}+\frac{\rho\,\xi}{4\sqrt{v_0}}\,k .$$
+$$\bar v(k)\approx v_0+\tfrac12\rho\,\xi\,k\quad\br \Longrightarrow\quad\sigma(k)\approx\sqrt{v_0}+\frac{\rho\,\xi}{4\sqrt{v_0}}\,k .$$
 <p>This is a heuristic for the known limit: the skew tends to a constant. For the median SPY calibration it is <span data-v="lim"></span>.</p>
 <p><b>General kernel.</b> Now let forward variances move as $d\xi_t^u=\xi_t^u\,\eta\,(u-t)^{H-1/2}dZ_t$, with a flat initial curve at $\sigma^2$. To first order in $\eta$, Bergomi and Guyon’s expansion gives</p>
-$$\mathcal S(T)=\frac{\rho\,\eta}{2T^2}\int_0^T\!\!\int_t^T(u-t)^{H-1/2}du\,dt=\frac{\rho\,\eta}{2\left(H+\frac12\right)\left(H+\frac32\right)}\,T^{H-1/2}.$$
+$$\mathcal S(T)=\frac{\rho\,\eta}{2T^2}\int_0^T\!\!\int_t^T(u-t)^{H-1/2}du\,dt\br =\frac{\rho\,\eta}{2\left(H+\frac12\right)\left(H+\frac32\right)}\,T^{H-1/2}.$$
 <p>$H=\tfrac12$ with $\eta=\xi/\sigma$ returns the Heston limit. $H<\tfrac12$ gives the power law seen in the data.</p>
 </section>
 
 <section id="ssr">
 <h2>E. The skew-stickiness ratio</h2>
 <p>In the same model, a spot move $d\ln S=\sigma\,dW$ moves the forward variance for date $u$ by $\rho\,\sigma\,\eta\,u^{H-1/2}\,d\ln S$ on average. At-the-money variance is the average over $[0,T]$, so to first order</p>
-$$\frac{d\sigma_{ATM}}{d\ln S}=\frac1{2\sigma}\cdot\frac1T\int_0^T\rho\,\sigma\,\eta\,u^{H-1/2}du=\frac{\rho\,\eta}{2\left(H+\frac12\right)}\,T^{H-1/2}.$$
+$$\frac{d\sigma_{ATM}}{d\ln S}=\frac1{2\sigma}\cdot\frac1T\int_0^T\rho\,\sigma\,\eta\,u^{H-1/2}du\br =\frac{\rho\,\eta}{2\left(H+\frac12\right)}\,T^{H-1/2}.$$
 <p>Dividing by the skew, everything except $H$ cancels:</p>
 $$R=\frac1{\mathcal S}\frac{d\sigma_{ATM}}{d\ln S}=H+\tfrac32 .$$
 <p>So a diffusive model gives $R=2$ at short maturity, and one exponent, estimated from the term structure alone, predicts how the surface moves. That is the test in section 4 of the main page.</p>

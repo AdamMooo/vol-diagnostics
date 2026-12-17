@@ -28,8 +28,6 @@ desktop.ini
 # Data stores — generated daily, never tracked
 out/
 
-# Claude Code
-.claude/
 
 # Runtime / local config
 *.local.json
