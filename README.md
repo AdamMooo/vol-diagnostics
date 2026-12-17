@@ -12,7 +12,7 @@ Current metrics: VRP percentile (vol-index − RV20 ranked over a 252-session wi
 
 ## Vol Lab: the front page
 
-`site/` is a static page (hand-written JavaScript, no libraries) served at `/`; the Streamlit dashboard is at `/desk/`. It covers arbitrage-aware SVI, variance-swap replication against VIX, Heston, skew scaling, the skew-stickiness ratio and surface PCA, on the frozen archive.
+`site/` holds two static pages served at `/`: results (`index.html`) and derivations (`math.html`). Charts are plain JavaScript and KaTeX is vendored. The Streamlit dashboard is at `/desk/`. It covers arbitrage-aware SVI, variance-swap replication against VIX, Heston, skew scaling, the skew-stickiness ratio and surface PCA, on the frozen archive.
 
 ```bash
 python -m engine.vollab.build      # ~10 min: fits, statistics -> engine/vollab/results/

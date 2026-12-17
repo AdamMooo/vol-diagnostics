@@ -52,7 +52,7 @@ def test_heston_short_skew_reaches_its_closed_form_limit(p):
 
 def test_page_data_is_complete_and_holds_no_quotes_or_holdings():
     d = json.loads((SITE / "vol.json").read_text())
-    assert set(d) == {"z", "dte", "stats", "surf", "presets"}
+    assert set(d) == {"z", "dte", "stats", "surf", "presets", "integrand"}
     for s in d["surf"].values():
         assert len(s["dates"]) == len(s["iv"]) == len(s["atm30"]) == len(s["skew30"])
         assert all(len(v) == len(d["z"]) * len(d["dte"]) for v in s["iv"])
@@ -70,3 +70,24 @@ def test_claims_in_the_page_copy_still_hold():
     assert r["ssr_trim"] < r["ssr"]
     assert spy["rmse_med"] == pytest.approx(spy["rmse_raw_med"], abs=.005)
     assert s["VIX"]["bias"] < 0
+
+
+def test_derivation_fixed_strike_vol_and_rough_ratio():
+    """math.html: first-order skew and ATM response for kernel eta*tau^(H-1/2) give R = H + 3/2."""
+    for H in (.1, .15, .5):
+        T = 1.0
+        skew = quad(lambda t: quad(lambda x: x ** (H - .5), 0, T - t)[0], 0, T)[0] / (2 * T * T)
+        atm = quad(lambda x: x ** (H - .5), 0, T)[0] / (2 * T)
+        assert atm / skew == pytest.approx(H + 1.5, rel=1e-5)
+
+
+def test_derivation_density_identity():
+    """math.html: K^2 C_KK = 2 C_w g, by finite differences on a real SVI smile."""
+    p = (-0.002927, 0.056568, -0.204061, 0.057804, 0.084821)
+    c = lambda k: heston.bs_call(k, np.sqrt(svi.total_var(k, p)))
+    h = 1e-4
+    for k in (-.1, 0., .05):
+        K = lambda x: np.exp(x)
+        C = lambda s: c(np.log(s))
+        ckk = (C(K(k) + h) - 2 * C(K(k)) + C(K(k) - h)) / h ** 2
+        assert K(k) * ckk == pytest.approx(svi.density(k, p), rel=1e-3)

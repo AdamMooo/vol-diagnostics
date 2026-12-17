@@ -3,131 +3,100 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Adam Morris: the volatility surface, fitted and tested</title>
-<meta name="description" content="Six months of SPY, QQQ and IWM option surfaces: arbitrage-aware SVI fits, variance-swap replication against VIX, Heston, skew scaling and the skew-stickiness ratio.">
-<meta property="og:title" content="The volatility surface, fitted and tested">
-<meta property="og:description" content="603,511 option quotes, three index ETFs, and what they say about the models.">
+<title>Six months of index volatility surfaces, by Adam Morris</title>
+<meta name="description" content="SVI, variance-swap replication, Heston, skew scaling and the skew-stickiness ratio on SPY, QQQ and IWM options, May to November 2026.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Six months of index volatility surfaces">
+<meta property="og:description" content="SVI, variance-swap replication, Heston and skew dynamics on SPY, QQQ and IWM options. Adam Morris.">
+<meta property="og:url" content="https://40.233.113.63.nip.io/">
+<meta property="og:image" content="https://40.233.113.63.nip.io/card.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="627">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Math&family=STIX+Two+Text:ital@0;1&display=swap">
-<link rel="stylesheet" href="page.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap">
+<link rel="stylesheet" href="katex/katex.min.css"><link rel="stylesheet" href="page.css">
 </head>
 <body>
-<header class="top">
-  <a class="name" href="#top">Adam Morris</a>
-  <nav><a href="#smile">Smile</a><a href="#vix">VIX</a><a href="#skew">Skew</a><a href="#ssr">Dynamics</a><a href="#limits">Limits</a><a href="https://github.com/AdamMooo/vol-diagnostics">Code</a></nav>
-</header>
+<header class="top"><span>Adam Morris</span><nav><a href="/" aria-current="page">Results</a><a href="math.html">Derivations</a><a href="https://github.com/AdamMooo/vol-diagnostics">Code</a></nav></header>
+<main>
+<h1>Six months of index volatility surfaces</h1>
+<p class="abs">Between May 28 and November 18, 2026 I stored SPY, QQQ and IWM option chains on 118 trading days, 603,511 quotes in all. This page fits <span data-v="slices"></span> smiles to them, rebuilds VIX from the fits, calibrates Heston to every session, and measures how at-the-money vol responds to spot. The algebra is worked through in the <a href="math.html">derivations</a>.</p>
 
-<main id="top">
-<section class="hero">
-  <div class="lead">
-    <h1>The volatility surface, fitted and tested</h1>
-    <p>I collected 603,511 option quotes on SPY, QQQ and IWM, fitted <span data-v="slices"></span> smiles, and used them to test what SVI, Heston and rough volatility get right.</p>
-  </div>
+<figure class="hero">
   <div class="stage">
     <canvas id="surf" tabindex="0" aria-label="Implied volatility surface over moneyness and maturity, animated through the archive. Drag to rotate."></canvas>
-    <div class="read" aria-live="off">
-      <div class="date" id="rDate"></div>
-      <dl><dt>Spot</dt><dd id="rSpot"></dd><dt>30-day vol</dt><dd id="rAtm"></dd><dt title="Change in implied vol per unit of log-moneyness, at the money">30-day skew</dt><dd id="rSkew"></dd></dl>
-    </div>
+    <div class="read"><div class="date" id="rDate"></div><dl><dt>spot</dt><dd id="rSpot"></dd><dt>30-day ATM vol</dt><dd id="rAtm"></dd><dt>30-day ATM skew</dt><dd id="rSkew"></dd></dl></div>
     <div class="key"><span id="kLo"></span><i></i><span id="kHi"></span></div>
     <div class="tip" id="tip" hidden></div>
   </div>
-  <div class="deck">
-    <div class="seg" id="tick" role="group" aria-label="Underlying"></div>
-    <button id="play" class="btn">Pause</button>
-    <div class="scrub"><svg id="spark" aria-hidden="true"></svg><input id="day" type="range" min="0" step="1" aria-label="Session"></div>
-  </div>
-  <p class="note">Drag to rotate. Contours every 5 vol points. The line under the surface is 30-day at-the-money vol, and it is also the time control.</p>
-</section>
-
-<section class="finds" aria-label="Main results">
-  <a href="#smile"><b><span data-v="rmse"></span> vol pts</b><span>median SVI fitting error on SPY, with butterfly arbitrage penalised</span></a>
-  <a href="#vix"><b><span data-v="vixcorr"></span></b><span>correlation between my replicated 30-day variance swap and VIX</span></a>
-  <a href="#skew"><b>T<sup><span data-v="expo"></span></sup></b><span>how SPY skew scales with maturity: a power law, which Heston bends away from</span></a>
-  <a href="#ssr"><b><span data-v="ssr30"></span></b><span>30-day skew-stickiness ratio: vol moves more than sticky strike says</span></a>
-</section>
+  <div class="deck"><div class="seg" id="tick" role="group" aria-label="Underlying"></div><button id="play" class="btn">Pause</button><div class="scrub"><svg id="spark" aria-hidden="true"></svg><input id="day" type="range" min="0" step="1" aria-label="Session"></div></div>
+  <figcaption><b>Figure 1.</b> Fitted implied vol against maturity and moneyness in standard deviations, $k/(\sigma_{ATM}\sqrt T)$. Contours every 5 vol points. The line below is 30-day at-the-money vol. Drag it to move through time, and drag the surface to rotate it.</figcaption>
+</figure>
 
 <section id="smile">
-  <div class="prose">
-    <h2>A smile is only valid if its density is</h2>
-    <p>Each expiry gets Gatheral’s raw SVI: five numbers for total variance <i>w</i> = σ²<i>T</i> at log-forward-moneyness <i>k</i>.</p>
-    <math display="block"><mi>w</mi><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo><mo>=</mo><mi>a</mi><mo>+</mo><mi>b</mi><mrow><mo>(</mo><mi>ρ</mi><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mi>m</mi><mo stretchy="false">)</mo><mo>+</mo><msqrt><msup><mrow><mo stretchy="false">(</mo><mi>k</mi><mo>−</mo><mi>m</mi><mo stretchy="false">)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mi>s</mi><mn>2</mn></msup></msqrt><mo>)</mo></mrow></math>
-    <p>A close fit can still be nonsense. Differentiating call prices twice in strike gives the risk-neutral density, and Durrleman’s function <i>g</i> carries its sign:</p>
-    <math display="block"><mi>g</mi><mo stretchy="false">(</mo><mi>k</mi><mo stretchy="false">)</mo><mo>=</mo><msup><mrow><mo>(</mo><mn>1</mn><mo>−</mo><mfrac><mrow><mi>k</mi><msup><mi>w</mi><mo>′</mo></msup></mrow><mrow><mn>2</mn><mi>w</mi></mrow></mfrac><mo>)</mo></mrow><mn>2</mn></msup><mo>−</mo><mfrac><msup><mrow><mo stretchy="false">(</mo><msup><mi>w</mi><mo>′</mo></msup><mo stretchy="false">)</mo></mrow><mn>2</mn></msup><mn>4</mn></mfrac><mrow><mo>(</mo><mfrac><mn>1</mn><mi>w</mi></mfrac><mo>+</mo><mfrac><mn>1</mn><mn>4</mn></mfrac><mo>)</mo></mrow><mo>+</mo><mfrac><msup><mi>w</mi><mo>″</mo></msup><mn>2</mn></mfrac></math>
-    <p>Where <i>g</i> is negative, a butterfly spread costs less than nothing. Unconstrained, <span data-v="arbraw"></span> of SPY smiles pass across their quoted strikes; with a penalty on negative <i>g</i>, <span data-v="arb"></span> do, and the median error does not change.</p>
-    <p><b>Try to break it.</b> Move the parameters, or load Axel Vogt’s counterexample: it looks like an ordinary smile and implies negative probabilities.</p>
-  </div>
-  <div class="lab">
-    <div class="seg" id="preset" role="group" aria-label="Starting smile"></div>
-    <div class="verdict" id="verdict" role="status"></div>
-    <figure><figcaption>Implied vol, %</figcaption><svg id="cSmile" class="c"></svg></figure>
-    <figure><figcaption>Durrleman’s <i>g</i>, where below zero is arbitrage</figcaption><svg id="cG" class="c"></svg></figure>
-    <figure><figcaption>Risk-neutral density of ln(S/F), against a lognormal with the same at-the-money vol</figcaption><svg id="cDens" class="c"></svg></figure>
-    <div class="knobs" id="knobs"></div>
-  </div>
+<h2>1. SVI and butterfly arbitrage</h2>
+<p>For each expiry I fit Gatheral’s raw SVI to total implied variance $w=\sigma^2T$, with $k=\ln(K/F)$:</p>
+$$w(k)=a+b\left(\rho\,(k-m)+\sqrt{(k-m)^2+s^2}\right)\tag{1}$$
+<p>The median error on SPY is <span data-v="rmse"></span> vol points. A small error does not make a smile tradeable, though. The risk-neutral density of $\ln(S_T/F)$ is</p>
+$$p(k)=\frac{g(k)}{\sqrt{2\pi w}}\,e^{-d_2^2/2},\qquad g=\left(1-\frac{k w'}{2w}\right)^{2}-\frac{w'^2}{4}\left(\frac1w+\frac14\right)+\frac{w''}{2}\tag{2}$$
+<p>so $g\ge0$ is needed at every strike (<a href="math.html#density">derivation</a>). Fitted freely, <span data-v="arbraw"></span> of SPY smiles satisfy this over the quoted range. Adding a penalty on negative $g$ takes that to <span data-v="arb"></span> and leaves the median error unchanged.</p>
+<figure class="lab">
+  <div class="seg" id="preset" role="group" aria-label="Starting smile"></div>
+  <div class="knobs" id="knobs"></div>
+  <p class="verdict" id="verdict" role="status"></p>
+  <div class="three"><div><h3>Implied vol, %</h3><svg id="cSmile" class="c"></svg></div><div><h3>$g(k)$</h3><svg id="cG" class="c"></svg></div><div><h3>Density $p(k)$, and the lognormal (dashed)</h3><svg id="cDens" class="c"></svg></div></div>
+  <figcaption><b>Figure 2.</b> Two fitted SPY smiles and Axel Vogt’s counterexample, whose smile looks ordinary but whose $g$ goes negative. The sliders move the five parameters.</figcaption>
+</figure>
 </section>
 
 <section id="vix">
-  <div class="prose">
-    <h2>Rebuilding VIX from the fits</h2>
-    <p>If the smiles are right, they should price something they were not fitted to. A variance swap is a strip of every out-of-the-money option, weighted by one over strike squared:</p>
-    <math display="block"><msubsup><mi>σ</mi><mtext>VS</mtext><mn>2</mn></msubsup><mo>=</mo><mfrac><mn>2</mn><mi>T</mi></mfrac><msubsup><mo>∫</mo><mn>0</mn><mi>∞</mi></msubsup><mfrac><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>K</mi><mo stretchy="false">)</mo></mrow><msup><mi>K</mi><mn>2</mn></msup></mfrac><mi>d</mi><mi>K</mi></math>
-    <p>Integrated over my SPY fits at 30 days, it tracks Cboe’s VIX with correlation <span data-v="vixcorr"></span> in levels and <span data-v="vixd"></span> in daily changes. It sits <span data-v="vixbias"></span> points low on average. The gap is steady, and I have not separated its causes: SPY options are American with dividends, VIX uses SPX, and the wings beyond the last quote are extrapolated.</p>
-  </div>
-  <figure class="wide"><figcaption>30-day variance-swap vol, SPY archive and VIX</figcaption><svg id="cVix" class="c"></svg></figure>
+<h2>2. Variance-swap replication</h2>
+<p>The fair variance-swap rate depends only on out-of-the-money option prices $O(K)$, whatever the volatility process, provided the price path is continuous (<a href="math.html#varswap">derivation</a>):</p>
+$$\sigma_{VS}^2=\frac2T\int_0^\infty\frac{O(K)}{K^2}\,dK\tag{3}$$
+<p>VIX is a discretised version of (3) on SPX, so it is an outside check on the fits. Integrating my SPY smiles and interpolating to 30 days gives a correlation with VIX of <span data-v="vixcorr"></span> in levels and <span data-v="vixd"></span> in daily changes, and an average gap of −<span data-v="vixbias"></span> points. I have not isolated the cause of the gap. American exercise, the dividend assumption, and the extrapolated wings could each contribute.</p>
+<figure><svg id="cVix" class="c"></svg><figcaption><b>Figure 3.</b> 30-day variance-swap vol from the SPY fits, and VIX.</figcaption></figure>
 </section>
 
 <section id="skew">
-  <div class="prose">
-    <h2>Market skew follows a power law. Heston’s bends</h2>
-    <p>From a week to five months, at-the-money skew falls on nearly a straight line in logs. Rough volatility predicts that shape, with a Hurst exponent <i>H</i> well below one half:</p>
-    <math display="block"><mrow><mo>|</mo><mfrac><mrow><mo>∂</mo><mi>σ</mi></mrow><mrow><mo>∂</mo><mi>k</mi></mrow></mfrac><msub><mo>|</mo><mrow><mi>k</mi><mo>=</mo><mn>0</mn></mrow></msub></mrow><mo>∝</mo><msup><mi>T</mi><mrow><mi>H</mi><mo>−</mo><mn>1</mn><mo>/</mo><mn>2</mn></mrow></msup></math>
-    <p id="skewText"></p>
-  </div>
-  <figure class="wide"><figcaption>Median at-the-money skew by maturity, both axes logarithmic</figcaption><div class="seg" id="skTick" role="group" aria-label="Underlying"></div><svg id="cSkew" class="c"></svg></figure>
+<h2>3. Term structure of skew, and Heston</h2>
+<p>Write $\mathcal S(T)=\partial\sigma/\partial k\,|_{k=0}$. Under Heston,</p>
+$$dv=\kappa(\theta-v)\,dt+\xi\sqrt v\,dZ,\qquad \mathcal S(T)\xrightarrow[T\to0]{}\frac{\rho\,\xi}{4\sqrt{v_0}},\qquad \mathcal S(T)\sim\frac1T\ \text{ for large }T\tag{4}$$
+<p>while a rough-volatility kernel gives a power law, $\mathcal S(T)\propto T^{H-1/2}$ (<a href="math.html#skew">derivation</a>).</p>
+<p id="skewText"></p>
+<figure><div class="seg" id="skTick" role="group" aria-label="Underlying"></div><svg id="cSkew" class="c"></svg><figcaption><b>Figure 4.</b> Median $|\mathcal S(T)|$ over all sessions, log-log. Heston is recalibrated to each session.</figcaption></figure>
 </section>
 
 <section id="ssr">
-  <div class="prose split">
-    <h2>When spot falls, how far does vol move?</h2>
-    <p>This decides an option’s real delta. The skew-stickiness ratio <i>R</i> compares the move in at-the-money vol with what sliding along a fixed smile would give:</p>
-    <math display="block"><mi>d</mi><msub><mi>σ</mi><mtext>ATM</mtext></msub><mo>=</mo><mi>R</mi><mo>·</mo><mfrac><mrow><mo>∂</mo><mi>σ</mi></mrow><mrow><mo>∂</mo><mi>k</mi></mrow></mfrac><mo>·</mo><mi>d</mi><mi>ln</mi><mi>S</mi></math>
-    <p><i>R</i> = 0 is sticky delta and <i>R</i> = 1 is sticky strike. Above 1, a Black-Scholes delta leaves a short put under-hedged in a selloff, because vol rises by more than the smile implied.</p>
-    <p id="ssrText"></p>
-  </div>
-  <div class="pair">
-    <figure><figcaption>Daily changes, SPY 30-day, in vol points</figcaption><svg id="cScat" class="c"></svg></figure>
-    <figure><figcaption>Ratio by maturity, SPY, with 95% intervals</figcaption><svg id="cSsr" class="c"></svg></figure>
-  </div>
+<h2>4. Skew-stickiness ratio</h2>
+<p>Regress daily changes in at-the-money vol on the change the skew alone would give:</p>
+$$d\sigma_{ATM}=R\;\mathcal S\;d\ln S\tag{5}$$
+<p>$R=0$ is sticky delta and $R=1$ is sticky strike. At a fixed strike, vol moves by $(R-1)\,\mathcal S\,d\ln S$, so the minimum-variance delta is</p>
+$$\Delta_{MV}=\Delta_{BS}+\frac{\mathcal V}{S}\,(R-1)\,\mathcal S\tag{6}$$
+<p id="ssrText"></p>
+<figure><div class="pair"><svg id="cScat" class="c"></svg><svg id="cSsr" class="c"></svg></div><figcaption><b>Figure 5.</b> Left: daily changes at 30 days on SPY, in vol points. Right: $R$ by maturity with 95% Newey-West intervals.</figcaption></figure>
 </section>
 
 <section id="factors">
-  <div class="prose">
-    <h2>One shape carries <span data-v="pc1"></span> of the surface’s moves</h2>
-    <p id="pcaText"></p>
-  </div>
-  <div class="heats" id="heats"></div>
+<h2>5. Principal components</h2>
+<p id="pcaText"></p>
+<figure><div class="heats" id="heats"></div><figcaption><b>Figure 6.</b> First three components of SPY log-vol changes: % change for a one-standard-deviation move. Rows are moneyness in standard deviations, columns are days to expiry.</figcaption></figure>
 </section>
 
 <section id="limits">
-  <div class="prose full">
-    <h2>What this does not show</h2>
-    <ul class="limits">
-      <li><b>It is one six-month window.</b> The free data feed closed on November 18, 2026. The three ETFs move together, so they are not three independent confirmations.</li>
-      <li><b>The surfaces are not fully arbitrage-free.</b> Each smile is fitted alone. In <span data-v="cal"></span> of neighbouring SPY expiry pairs, total variance falls somewhere as maturity rises, which is calendar arbitrage. A joint SSVI fit would rule it out.</li>
-      <li><b>Forwards are modelled.</b> With one quote per strike I cannot use put-call parity, so rates come from T-bills and dividends from the past year. With 50 basis points added to rates, the 30-day stickiness ratio comes out at <span data-v="ssrb"></span>, against <span data-v="ssr30"></span>.</li>
-      <li><b>A bad integral once looked like a bad model.</b> My first Heston pricer used a fixed grid that skipped a spike in the integrand, mispricing short expiries by whole vol points. Integrating only the gap to Black-Scholes cut its median SPY error from 2.5 vol points to <span data-v="hrmse"></span>, and now agrees with adaptive quadrature to within 0.0001 vol points.</li>
-      <li><b>I dropped my own trading rule.</b> Timing option sales on rich premium did not predict returns (p = 0.74), so it is not here.</li>
-    </ul>
-  </div>
+<h2>6. Limitations</h2>
+<ul>
+<li>This is one six-month window, and the three ETFs move together. Cboe closed its free feed after November 18, so the sample cannot grow.</li>
+<li>Expiries are fitted separately. In <span data-v="cal"></span> of neighbouring SPY pairs total variance decreases with maturity at some strike, which is calendar arbitrage. SSVI would prevent it.</li>
+<li>I stored one quote per strike, so forwards come from T-bill rates and trailing dividends instead of put-call parity. Rates 50bp higher leave $R$ at 30 days at <span data-v="ssrb"></span>.</li>
+<li>My first Heston pricer had a quadrature error at short maturities that inflated the calibration error from <span data-v="hrmse"></span> to 2.5 vol points. The <a href="math.html#heston">derivations</a> show what went wrong and the fix.</li>
+<li>A separate test of timing option sales on rich implied vol found nothing (p = 0.74).</li>
+</ul>
 </section>
-</main>
 
-<footer>
-  <p>Built by Adam Morris in Python: NumPy, SciPy, 540+ tests. Charts are hand-written JavaScript.</p>
-  <p><a href="https://github.com/AdamMooo/vol-diagnostics">Source on GitHub</a><a href="/desk/">Daily risk dashboard</a></p>
-  <p class="refs">Gatheral (2004), SVI. Gatheral &amp; Jacquier (2014), arbitrage-free SVI. Heston (1993). Albrecher et al. (2007), the little Heston trap. Bergomi (2009), skew stickiness. Gatheral, Jaisson &amp; Rosenbaum (2018), rough volatility. Friz &amp; Gatheral (2024), computing the SSR.</p>
-</footer>
-<script src="page.js"></script>
+<section class="refs"><h2>References</h2>
+<p>Albrecher, Mayer, Schoutens, Tistaert (2007), <i>The little Heston trap</i>. Bergomi (2009), <i>Smile dynamics IV</i>. Breeden, Litzenberger (1978). Friz, Gatheral (2024), <i>Computing the SSR</i>. Gatheral, Jacquier (2014), <i>Arbitrage-free SVI volatility surfaces</i>. Gatheral, Jaisson, Rosenbaum (2018), <i>Volatility is rough</i>. Heston (1993). Lewis (2001).</p></section>
+</main>
+<footer><a href="https://github.com/AdamMooo/vol-diagnostics">Source and tests</a><a href="/desk/">Daily risk dashboard</a></footer>
+<script src="katex/katex.min.js"></script><script src="katex/auto-render.min.js"></script><script src="page.js"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@ import pathlib
 import numpy as np
 import pandas as pd
 
-from engine.vollab import svi
+from engine.vollab import heston, svi
 from engine.vollab.build import OUT, TICKERS, at_tenor
 
 SITE = pathlib.Path(__file__).resolve().parents[2] / "site"
@@ -54,12 +54,35 @@ def presets(spy: pd.DataFrame) -> list[dict]:
     return out
 
 
+def integrand(hes: pd.DataFrame) -> dict:
+    """The raw Lewis integrand at the money against the gap to Black-Scholes, for the median
+    SPY calibration (both times u, for a log axis), and what a 160-node rule on the raw one costs in vol points."""
+    p = hes[hes["ticker"] == "SPY"][list(heston.NAMES)].median().to_numpy()
+    u = np.geomspace(0.02, 3000, 240)
+    out = dict(params=[round(float(x), 4) for x in p], u=[float(f"{x:.4g}") for x in u], cases=[])
+    for dte in (7, 30, 120):
+        T = dte / 365
+        v0, kappa, theta = p[:3]
+        var = (theta + (v0 - theta) * -np.expm1(-kappa * T) / (kappa * T)) * T
+        umax = 45 / np.sqrt(var)
+        raw = lambda x: np.real(heston.char_fn(x - 0.5j, T, p)) / (x * x + 0.25)
+        bs = lambda x: np.exp(-0.5 * var * (x * x + 0.25)) / (x * x + 0.25)
+        nodes, w = umax * (heston._X + 1) / 2, umax * heston._W / 2
+        naive, good = 1 - raw(nodes) @ w / np.pi, heston.call(0.0, T, p)[0]
+        vega = heston.norm.pdf(np.sqrt(var) / 2) * np.sqrt(T)
+        out["cases"].append(dict(dte=dte, raw=[float(f"{x:.4g}") for x in u * raw(u)], gap=[float(f"{x:.4g}") for x in u * (raw(u) - bs(u))],
+                                 nodes=[round(float(x), 3) for x in nodes if x < 3000],
+                                 err=round(float(100 * (naive - good) / vega), 2)))
+    return out
+
+
 def main() -> None:
     s = pd.read_parquet(OUT / "slices.parquet")
     stats = json.loads((OUT / "stats.json").read_text())
     data = dict(z=Z.tolist(), dte=DTE.tolist(), stats=stats,
                 surf={t: ticker_block(s[s["ticker"] == t]) for t in TICKERS},
-                presets=presets(s[s["ticker"] == "SPY"]))
+                presets=presets(s[s["ticker"] == "SPY"]),
+                integrand=integrand(pd.read_parquet(OUT / "heston.parquet")))
     SITE.mkdir(exist_ok=True)
     text = json.dumps(data, separators=(",", ":"))
     if "NaN" in text:

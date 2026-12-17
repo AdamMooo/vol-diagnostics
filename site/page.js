@@ -1,5 +1,5 @@
 "use strict";
-const $ = (s, r = document) => r.querySelector(s), INK = "#14203a", SOFT = "#55617a", RULE = "#d3dbe2",
+const $ = (s, r = document) => r.querySelector(s), INK = "#16181d", SOFT = "#5a5f69", RULE = "#d9dce1",
   BLUE = "#1f5fd0", RUST = "#c94f1c", GREEN = "#0b8a72", BAD = "#b3261e";
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t;
@@ -125,7 +125,7 @@ function hero(D) {
     sx = i => 4 + i / (n - 1) * (w - 8); sy = v => h - 22 - (v - a) / (b - a) * (h - 28);
     S.dates.forEach((d, i) => { if (i && d.slice(5, 7) !== S.dates[i - 1].slice(5, 7)) { el("line", { x1: sx(i), x2: sx(i), y1: h - 18, y2: h - 13, stroke: SOFT }, s); const x = el("text", { x: sx(i), y: h - 1, "text-anchor": "middle", fill: SOFT }, s, mon(d)); x.style.font = '13px "IBM Plex Sans"'; } });
     el("path", { d: S.atm30.map((v, i) => (i ? "L" : "M") + sx(i) + " " + sy(v)).join(""), fill: "none", stroke: INK, "stroke-width": 1.5 }, s);
-    cur = el("g", {}, s); el("line", { y1: 0, y2: h - 16, stroke: BLUE, "stroke-width": 1.5 }, cur); dot = el("circle", { r: 5, fill: BLUE, stroke: "#f2f5f6", "stroke-width": 2 }, cur);
+    cur = el("g", {}, s); el("line", { y1: 0, y2: h - 16, stroke: BLUE, "stroke-width": 1.5 }, cur); dot = el("circle", { r: 5, fill: BLUE, stroke: "#fff", "stroke-width": 2 }, cur);
   }
   function pick(i) {
     S = D.surf[tk[i]]; const all = S.iv.flat().sort((p, q) => p - q), at = f => all[Math.floor(f * (all.length - 1))];   // scale to 99% of the archive; the shock may break out of the box
@@ -163,9 +163,9 @@ const gfun = (k, p) => { const [w, w1, w2] = svi(k, p); return w <= 0 ? NaN : (1
 const dens = (k, p) => { const w = svi(k, p)[0], d = -k / Math.sqrt(w) - Math.sqrt(w) / 2; return gfun(k, p) * Math.exp(-d * d / 2) / Math.sqrt(2 * Math.PI * w); };
 function lab(D) {
   const P = [...D.presets.map(q => ({ label: `SPY ${q.dte}-day, ${q.name}, ${mon(q.date)} ${+q.date.slice(8)}`, T: q.T, p: q.p })).reverse(), { label: "Vogt’s counterexample", T: 1, p: [-.0410, .1331, .3060, .3586, .4153] }];
-  const K = [["a", "level"], ["b", "wing slope"], ["ρ", "tilt"], ["m", "shift"], ["s", "curvature at the bottom"]];
+  const K = [["a", "level"], ["b", "wing slope"], ["ρ", "tilt"], ["m", "shift"], ["s", "curvature"]];
   let T, p;
-  const box = $("#knobs"); box.innerHTML = K.map(([n, d], i) => `<label><i>${n}</i><output></output><input type="range" data-i="${i}" step="any"><small>${d}</small></label>`).join("");
+  const box = $("#knobs"); box.innerHTML = K.map(([n, d], i) => `<label><i>${n}</i><output></output><input type="range" data-i="${i}" step="any" aria-label="${n}, ${d}"></label>`).join("");
   const inp = [...box.querySelectorAll("input")], out = [...box.querySelectorAll("output")];
   function load(i) {
     T = P[i].T; p = [...P[i].p]; const s = Math.sqrt(T), R = [[p[0] - .05 * T - .004, p[0] + .06 * T + .004], [.002, Math.max(.3 * s, p[1] * 2.2)], [-.98, .98], [p[3] - .5 * s, p[3] + .5 * s], [.004, Math.max(.6 * s, p[4] * 1.6)]];
@@ -178,22 +178,21 @@ function lab(D) {
     view ||= T === 1 ? [-.7, 1.4] : [-4 * sd, 2.5 * sd];
     const n = 240, xs = Array.from({ length: n + 1 }, (_, i) => lerp(view[0], view[1], i / n)), W = xs.map(k => svi(k, p)[0]), bad = Math.min(...W) <= 0;
     const V = $("#verdict"), iv = W.map(w => 100 * Math.sqrt(Math.max(w, 0) / T)), gs = xs.map(k => gfun(k, p)), neg = xs.filter((_, i) => !(gs[i] >= -1e-9));
-    if (bad) { V.className = "verdict bad"; V.textContent = "Impossible: total variance goes below zero."; }
-    else if (neg.length) { V.className = "verdict bad"; V.textContent = `Arbitrage: negative probability between ${pc(Math.exp(neg[0]))} and ${pc(Math.exp(neg[neg.length - 1]))} of the forward.`; }
-    else { V.className = "verdict ok"; V.textContent = "No butterfly arbitrage over the strikes shown."; }
+    if (bad) { V.className = "verdict bad"; V.textContent = "Total variance is negative, so there is no such smile."; }
+    else if (neg.length) { V.className = "verdict bad"; V.textContent = `g < 0 between ${pc(Math.exp(neg[0]))} and ${pc(Math.exp(neg[neg.length - 1]))} of the forward: butterfly arbitrage.`; }
+    else { V.className = "verdict"; V.textContent = "g ≥ 0 over the strikes shown: no butterfly arbitrage."; }
     const tick = (a, b, n) => { const r = (b - a) / n, e = 10 ** Math.floor(Math.log10(r)), s = [1, 2, 5, 10].find(q => q * e >= r) * e, o = []; for (let v = Math.ceil(a / s) * s; v <= b + 1e-9; v += s) o.push(+v.toFixed(6)); return o; };
-    const kt = tick(Math.exp(view[0]), Math.exp(view[1]), 6).map(q => [Math.log(q), Math.round(100 * q) + "%"]).filter(q => q[0] >= view[0]), ym = Math.max(5, ...iv) * 1.08, yl = Math.max(0, Math.min(...iv) * .8);
+    const kt = tick(Math.exp(view[0]), Math.exp(view[1]), 4).map(q => [Math.log(q), Math.round(100 * q) + "%"]).filter(q => q[0] >= view[0]), ym = Math.max(5, ...iv) * 1.08, yl = Math.max(0, Math.min(...iv) * .8);
     const shade = (c, lo, hi) => { if (neg.length) el("rect", { x: c.x(neg[0]), width: Math.max(3, c.x(neg[neg.length - 1]) - c.x(neg[0])), y: c.m.t, height: c.H - c.m.t - c.m.b, fill: BAD, opacity: .1 }, c.svg); };
-    const c = chart($("#cSmile"), { h: 215, x: view, y: [yl, ym], yt: tick(yl, ym, 4).map(v => [v, v]), xt: kt, xl: "Strike as % of forward" }); shade(c); c.line(xs, iv, BLUE, { "stroke-width": 2.75 });
+    const c = chart($("#cSmile"), { h: 240, x: view, y: [yl, ym], yt: tick(yl, ym, 4).map(v => [v, v]), xt: kt, xl: "Strike as % of forward" }); shade(c); c.line(xs, iv, BLUE, { "stroke-width": 2.75 });
     hover(c, xs, i => `Strike ${pc(Math.exp(xs[i]), 1)} of forward<br>${iv[i].toFixed(1)}% vol, g = ${fx(gs[i])}`);
     if (bad) { $("#cDens").replaceChildren(); $("#cG").replaceChildren(); return; }
-    const gl = Math.min(-.1, Math.max(-1, Math.min(...gs)) * 1.3), gh = clamp(Math.max(...gs) * 1.05, 1.2, 4), cg = chart($("#cG"), { h: 130, m: { t: 6, b: 26 }, x: view, y: [gl, gh], yt: [[0, "0"], [1, "1"]], xt: kt }); shade(cg);
+    const gl = Math.min(-.1, Math.max(-1, Math.min(...gs)) * 1.3), gh = clamp(Math.max(...gs) * 1.05, 1.2, 4), cg = chart($("#cG"), { h: 240, x: view, y: [gl, gh], yt: [[0, "0"], [1, "1"]], xt: kt, xl: "Strike as % of forward" }); shade(cg);
     cg.line(view, [0, 0], INK, { "stroke-width": 1 }); cg.line(xs, gs.map(v => clamp(v, gl, gh)), BLUE); hover(cg, xs, i => `${pc(Math.exp(xs[i]), 1)} of forward<br>g = ${fx(gs[i], 3)}`);
     const q = xs.map(k => dens(k, p)), ln = xs.map(k => { const d = -k / sd - sd / 2; return Math.exp(-d * d / 2) / Math.sqrt(2 * Math.PI) / sd; }), top = Math.max(...q, ...ln) * 1.1, bot = Math.min(0, ...q) * 1.3;
-    const e = chart($("#cDens"), { h: 215, x: view, y: [bot, top], yt: [[0, "0"]], xt: kt, xl: "Price at expiry as % of forward" }); shade(e);
+    const e = chart($("#cDens"), { h: 240, x: view, y: [bot, top], yt: [[0, "0"]], xt: kt, xl: "Price at expiry as % of forward" }); shade(e);
     e.line(xs, ln, SOFT, { "stroke-dasharray": "5 4", "stroke-width": 1.5 });
     el("path", { d: e.path(xs, q) + `L${e.x(view[1])} ${e.y(0)}L${e.x(view[0])} ${e.y(0)}Z`, fill: BLUE, opacity: .12 }, e.svg); e.line(xs, q, BLUE, { "stroke-width": 2.75 });
-    const left = e.x(view[0]) + 6; [["From the smile", BLUE, ""], ["Lognormal", SOFT, "5 4"]].forEach(([s, col, da], i) => { el("line", { x1: left, x2: left + 22, y1: 20 + 22 * i, y2: 20 + 22 * i, stroke: col, "stroke-width": 2.25, "stroke-dasharray": da }, e.svg); el("text", { x: left + 30, y: 25 + 22 * i }, e.svg, s); });
     hover(e, xs, i => `${pc(Math.exp(xs[i]), 1)} of forward<br>density ${fx(q[i])}, lognormal ${fx(ln[i])}`);
   }
   inp.forEach(e => e.oninput = () => { p[+e.dataset.i] = +e.value; draw(); });
@@ -203,14 +202,14 @@ function lab(D) {
 /* ── the four evidence charts ────────────────────────────────────── */
 function vix(D) {
   const V = D.stats.VIX, n = V.dates.length, xs = V.dates.map((_, i) => i), ms = xs.filter(i => i && V.dates[i].slice(5, 7) !== V.dates[i - 1].slice(5, 7));
-  const c = chart($("#cVix"), { h: 400, m: { r: 78, b: 30 }, x: [0, n - 1], y: [10, 30], yt: [10, 15, 20, 25, 30].map(v => [v, v]), xt: ms.map(i => [i, mon(V.dates[i])]) });
+  const c = chart($("#cVix"), { h: 360, m: { r: 78, b: 30 }, x: [0, n - 1], y: [10, 30], yt: [10, 15, 20, 25, 30].map(v => [v, v]), xt: ms.map(i => [i, mon(V.dates[i])]) });
   c.line(xs, V.vix, RUST); c.line(xs, V.mine, BLUE);
   const a = V.vix[n - 1], b = V.mine[n - 1], gap = Math.max(0, 1 - Math.abs(a - b)) / 2; c.text(n - 1, Math.max(a, b) + gap, a > b ? "VIX" : "From fits", a > b ? RUST : BLUE, { dx: 8, dy: 2 }); c.text(n - 1, Math.min(a, b) - gap, a > b ? "From fits" : "VIX", a > b ? BLUE : RUST, { dx: 8, dy: 8 });
   hover(c, xs, i => `${day(V.dates[i])}<br>VIX ${V.vix[i].toFixed(2)}<br>From fits ${V.mine[i].toFixed(2)}`);
 }
 function skew(D, t) {
   const K = D.stats[t].skew_term, all = [...K.market, ...K.heston, ...K.power], y = [Math.min(...all) * .85, Math.max(...all) * 1.15];
-  const c = chart($("#cSkew"), { h: 400, log: 1, logy: 1, x: [6.5, 165], y, yt: [.2, .3, .5, .7, 1, 1.5, 2].filter(v => v > y[0] && v < y[1]).map(v => [v, v]), xt: [7, 14, 30, 60, 90, 150].map(v => [v, v]), xl: "Days to expiry" });
+  const c = chart($("#cSkew"), { h: 380, log: 1, logy: 1, x: [6.5, 165], y, yt: [.2, .3, .5, .7, 1, 1.5, 2].filter(v => v > y[0] && v < y[1]).map(v => [v, v]), xt: [7, 14, 30, 60, 90, 150].map(v => [v, v]), xl: "Days to expiry" });
   c.line(K.dte, K.power, SOFT, { "stroke-dasharray": "5 4", "stroke-width": 1.75 }); c.line(K.dte, K.heston, RUST);
   K.dte.forEach((d, i) => el("circle", { cx: c.x(d), cy: c.y(K.market[i]), r: 5.5, fill: BLUE, stroke: "#fff", "stroke-width": 2 }, c.svg));
   c.text(K.dte[3], K.heston[3], "Heston, calibrated daily", RUST, { dx: 14, dy: -4 }); c.text(K.dte[2], K.market[2], "Market", BLUE, { "text-anchor": "end", dx: -6, dy: 24 }); c.text(K.dte[5], K.power[5], "Power law", SOFT, { "text-anchor": "end", dx: -10, dy: 26 });
@@ -231,26 +230,55 @@ function ssr(D) {
 }
 const DIV = v => { const a = [201, 79, 28], b = [31, 95, 208], m = [238, 241, 243]; return css(m.map((c, i) => lerp(c, (v < 0 ? a : b)[i], Math.min(1, Math.abs(v)) ** .8))); };
 function heats(D) {
-  const P = D.stats.SPY.pca, N = [["Level", "Everything rises together, and short maturities move most."], ["Skew", "Calls gain against puts: the smile tilts."], ["Term", "The shortest expiry moves against the rest of the curve."]], box = $("#heats");
-  box.replaceChildren(...N.map(([n, d], i) => {
-    const f = document.createElement("figure"); f.innerHTML = `<figcaption>${n}, ${pc(P.share[i], 1)} of variance</figcaption><p>${d}</p><svg class="c"></svg>`; return f;
+  const P = D.stats.SPY.pca, N = ["Level", "Skew", "Term"], box = $("#heats");
+  box.replaceChildren(...N.map((n, i) => {
+    const f = document.createElement("div"); f.innerHTML = `<h3>${n}, ${pc(P.share[i], 1)}</h3><svg class="c"></svg>`; return f;
   }));
   [...box.children].forEach((f, i) => {
-    const s = $("svg", f), w = s.clientWidth, L = P.loadings[i], nz = L.length, nt = L[0].length, l = 46, cw = (w - l) / nt, ch = 34, mx = Math.max(...L.flat().map(Math.abs)); s.setAttribute("viewBox", `0 0 ${w} ${nz * ch + 46}`);
+    const s = $("svg", f), w = s.clientWidth, L = P.loadings[i], nz = L.length, nt = L[0].length, l = 46, cw = (w - l) / nt, ch = 34, mx = Math.max(...L.flat().map(Math.abs)); s.setAttribute("viewBox", `0 0 ${w} ${nz * ch + 24}`);
     L.forEach((r, a) => { el("text", { x: l - 8, y: a * ch + ch / 2 + 5, "text-anchor": "end" }, s, minus(P.z[a])); r.forEach((v, b) => { const q = el("rect", { x: l + b * cw, y: a * ch, width: cw - 2, height: ch - 2, fill: DIV(v / mx) }, s); el("title", {}, q, `${P.dte[b]} days, ${minus(P.z[a])} sd: ${fx(v, 1)}%`); if (cw > 34) { const x = el("text", { x: l + b * cw + cw / 2 - 1, y: a * ch + ch / 2 + 4, "text-anchor": "middle" }, s, fx(v, Math.abs(v) >= 9.95 ? 0 : 1)); x.style.cssText = `font-size:13px;pointer-events:none;fill:${Math.abs(v / mx) > .55 ? "#fff" : INK}`; } }); });
-    P.dte.forEach((d, b) => el("text", { x: l + b * cw + cw / 2, y: nz * ch + 16, "text-anchor": "middle" }, s, d)); el("text", { x: l + (w - l) / 2, y: nz * ch + 40, "text-anchor": "middle" }, s, "Days to expiry; rows are moneyness in sd");
+    P.dte.forEach((d, b) => el("text", { x: l + b * cw + cw / 2, y: nz * ch + 16, "text-anchor": "middle" }, s, d));
   });
 }
 
+/* Lewis integrand: the spike a fixed grid misses */
+function lewis(D) {
+  const I = D.integrand;
+  const go = i => {
+    const C = I.cases[i], xt = [[.1, "0.1"], [1, "1"], [10, "10"], [100, "100"], [1000, "1000"]];
+    [["#cRaw", C.raw, "Raw integrand × u"], ["#cGap", C.gap, "Gap to Black-Scholes × u"]].forEach(([id, v, name], j) => {
+      const a = Math.min(0, ...v), b = Math.max(0, ...v), e = 10 ** Math.floor(Math.log10(Math.max(b, -a))), st = [1, 2, 5].map(q => q * e).find(q => (b - a) / q < 5) || e * 5, yt = [];
+      for (let q = Math.ceil(a / st); q * st <= b * 1.1; q++) yt.push([q * st, q ? minus(+(q * st).toPrecision(2)) : "0"]);
+      const c = chart($(id), { h: 290, log: 1, m: { l: 62, t: 30 }, x: [.02, 3000], y: [a * 1.1 - b * .04, b * 1.1], yt, xt, xl: "u (log scale), ticks mark quadrature nodes" });
+      const t = el("text", { x: c.m.l, y: 14 }, c.svg, name); t.style.fill = INK;
+      C.nodes.forEach(n => n > .02 && el("line", { x1: c.x(n), x2: c.x(n), y1: c.H - c.m.b, y2: c.H - c.m.b - 9, stroke: RUST }, c.svg));
+      c.line(I.u, v, BLUE);
+      hover(c, I.u, k => `u = ${I.u[k]}<br>${minus(v[k])}`);
+    });
+    $("#intCap").innerHTML = `<b>Figure C1.</b> At the money, ${C.dte} days, with the median SPY calibration. Each curve is multiplied by $u$, so equal areas on the log axis count equally. Only ${C.nodes.filter(n => n < 1).length} of 160 Gauss-Legendre nodes fall below $u=1$. The error from using them on the raw integrand is ${minus(Math.abs(C.err).toFixed(2))} vol points. Note the different vertical scales.`;
+    tex($("#intCap"));
+  };
+  let cur = 0; segs($("#intTick"), I.cases.map(c => c.dte + " days"), i => go(cur = i)); go(0); return () => go(cur);
+}
+
+const tex = e => window.renderMathInElement && renderMathInElement(e, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
+tex(document.body);
 fetch("vol.json").then(r => { if (!r.ok) throw 0; return r.json(); }).then(D => {
-  const S = D.stats, s = S.SPY, r30 = s.ssr.find(q => q.dte === 30), r14 = s.ssr[0], k = s.skew_term, H = .5 + k.exponent, n = k.dte.length - 1;
-  const vals = { slices: ["SPY", "QQQ", "IWM"].reduce((a, t) => a + S[t].slices, 0).toLocaleString("en-US"), rmse: s.rmse_med.toFixed(2), vixcorr: S.VIX.corr.toFixed(3), vixd: S.VIX.corr_changes.toFixed(2), vixbias: Math.abs(S.VIX.bias).toFixed(2), expo: fx(k.exponent), pc1: pc(s.pca.share[0]), hrmse: s.heston.rmse_med.toFixed(1), ssr30: r30.ssr.toFixed(2), ssrb: s.ssr_bumped.toFixed(2), arbraw: pc(s.arb_free_raw), arb: pc(s.arb_free), cal: pc(s.calendar.violated / s.calendar.pairs) };
+  const S = D.stats, s = S.SPY, r30 = s.ssr.find(q => q.dte === 30), r14 = s.ssr[0], k = s.skew_term, H = .5 + k.exponent, h = s.heston, I = D.integrand.params;
+  const vals = { slices: ["SPY", "QQQ", "IWM"].reduce((a, t) => a + S[t].slices, 0).toLocaleString("en-US"), rmse: s.rmse_med.toFixed(2), vixcorr: S.VIX.corr.toFixed(3), vixd: S.VIX.corr_changes.toFixed(2), vixbias: Math.abs(S.VIX.bias).toFixed(2), ssr30: r30.ssr.toFixed(2), ssrb: s.ssr_bumped.toFixed(2), arbraw: pc(s.arb_free_raw), arb: pc(s.arb_free), cal: pc(s.calendar.violated / s.calendar.pairs), hrmse: h.rmse_med.toFixed(1), lim: fx(I[4] * I[3] / 4 / Math.sqrt(I[0])) };
   document.querySelectorAll("[data-v]").forEach(e => e.textContent = vals[e.dataset.v]);
-  $("#skewText").innerHTML = `On SPY the daily fits give a median exponent of ${fx(k.exponent)}, so <i>H</i> ≈ ${H.toFixed(2)}. Heston’s variance is an ordinary diffusion, so its skew falls like 1/<i>T</i> at long maturities and flattens at short ones, towards |ρ|ξ/(4√<i>v</i>₀). To match five-month skew, the calibrated model overshoots: ${k.heston[0].toFixed(2)} at a week, where the market shows ${k.market[0].toFixed(2)}.</p><p>Its median error is ${s.heston.rmse_med.toFixed(1)} vol points, against ${s.rmse_med.toFixed(1)} for SVI, but SVI spends five parameters on every expiry and Heston five on the whole surface. Every SPY fit also breaks the Feller condition 2κθ > ξ², so its variance can hit zero.`;
-  $("#ssrText").innerHTML = `SPY comes out at ${r30.ssr.toFixed(2)} at 30 days. Theory ties this to the skew exponent: as maturity shrinks, <i>R</i> should approach <i>H</i> + 3/2, or ${(H + 1.5).toFixed(2)} here, against 2 for an ordinary diffusion. At 14 days I measure ${r14.ssr.toFixed(2)}, close to the rough-volatility value, but the interval is too wide to rule out 2. A few big days also carry it: without the five largest moves it falls to ${r14.ssr_trim.toFixed(2)}.`;
-  $("#pcaText").textContent = `I put every daily change in SPY’s log-vol surface on one grid, 49 points by maturity and moneyness, and took principal components. The first three carry ${pc(s.pca.share.slice(0, 3).reduce((a, b) => a + b), 1)} of the variance. Numbers are the % change in vol for a one-standard-deviation day.`;
-  hero(D); const redraw = lab(D); let sk = "SPY";
-  segs($("#skTick"), ["SPY", "QQQ", "IWM"], i => { sk = ["SPY", "QQQ", "IWM"][i]; skew(D, sk); });
-  const all = () => { vix(D); skew(D, sk); ssr(D); heats(D); }; all();
-  let w = innerWidth, to; addEventListener("resize", () => { if (innerWidth === w) return; w = innerWidth; clearTimeout(to); to = setTimeout(() => { redraw(); all(); }, 150); });
-}).catch(e => { $(".stage").innerHTML = "<p>The surface data did not load. Reload the page, or see the code on GitHub.</p>"; console.error(e); });
+  // minimum-variance correction for a 30-day at-the-money option, from medians
+  const i30 = k.dte.indexOf(30), vega = Math.sqrt(30 / 365) / Math.sqrt(2 * Math.PI), corr = vega * (r30.ssr - 1) * -k.market[i30];
+  const put = (q, t) => { const e = $(q); if (e) { e.innerHTML = t; tex(e); } };
+  put("#skewText", `On SPY the median fitted exponent is ${fx(k.exponent)}, which corresponds to $H\\approx${H.toFixed(2)}$, and the power law holds closely from 7 to 150 days. Heston cannot follow it. Calibrated to the whole surface it meets the market at 150 days but overshoots at 7 days, ${k.heston[0].toFixed(2)} against ${k.market[0].toFixed(2)}. Its median error is ${h.rmse_med.toFixed(1)} vol points, with five parameters for the surface against SVI’s five per expiry, and the Feller condition $2\\kappa\\theta>\\xi^2$ fails in every SPY session.`);
+  put("#ssrText", `On SPY at 30 days $R=${r30.ssr.toFixed(2)}$ (standard error ${r30.se.toFixed(2)}). For a 30-day at-the-money option that shifts the delta by about ${fx(corr)}. To first order, $R\\to H+\\tfrac32$ at short maturity (<a href="math.html#ssr">derivation</a>), so the exponent in section 3 predicts ${(H + 1.5).toFixed(2)}, and a diffusive model predicts 2. At 14 days I get ${r14.ssr.toFixed(2)}, but the interval also contains 2, and dropping the five largest days lowers the estimate to ${r14.ssr_trim.toFixed(2)}. The data agree with the rough value without ruling out the other.`);
+  put("#deltaText", `For a 30-day at-the-money option, $\\mathcal V/S=\\sqrt T\\,\\varphi(d_1)\\approx${vega.toFixed(3)}$. With the SPY medians $\\mathcal S=${fx(-k.market[i30]).replace("−", "-")}$ and $R=${r30.ssr.toFixed(2)}$, the correction is ${fx(corr, 3)}: a put with a Black-Scholes delta near −0.49 should be hedged as if it were ${fx(-.49 + corr)}.`);
+  put("#pcaText", `I put each session’s SPY log-vol surface on a fixed grid of 7 moneyness levels by 7 maturities and decompose the daily changes. The first component is a level move, larger at short maturities, with ${pc(s.pca.share[0], 1)} of the variance. The second tilts the smile and the third moves the front expiry against the rest. Together they explain ${pc(s.pca.share.slice(0, 3).reduce((a, b) => a + b), 1)}.`);
+  let redraw, w = innerWidth, to;
+  if ($("#surf")) {
+    hero(D); const lb = lab(D); let sk = "SPY"; segs($("#skTick"), ["SPY", "QQQ", "IWM"], i => { sk = ["SPY", "QQQ", "IWM"][i]; skew(D, sk); });
+    const all = () => { vix(D); skew(D, sk); ssr(D); heats(D); }; all(); redraw = () => { lb(); all(); };
+  } else redraw = lewis(D);
+  if (location.hash) $(location.hash)?.scrollIntoView();
+  addEventListener("resize", () => { if (innerWidth === w) return; w = innerWidth; clearTimeout(to); to = setTimeout(redraw, 150); });
+}).catch(e => { console.error(e); const q = $(".stage"); if (q) q.innerHTML = "<p>The data file did not load. Try reloading.</p>"; });
