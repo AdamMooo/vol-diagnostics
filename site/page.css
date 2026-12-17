@@ -45,6 +45,7 @@ dl{display:flex;flex-wrap:wrap;gap:2px 8px;margin:0}dt{color:var(--soft)}dd{marg
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:40px}
 .heats{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
 footer{border-top:1px solid var(--rule);justify-content:flex-start;margin-top:40px}
-.refs p{font-size:17px}
+.refs ol{font-size:16px;line-height:1.5;padding-left:2.2em;margin:0}.refs li{margin-bottom:8px;padding-left:.3em}.refs li::marker{content:"[" counter(list-item) "]  ";color:var(--soft);font-variant-numeric:tabular-nums}.refs li:target{background:#eef3fc}
+.cite{white-space:nowrap}.cite a{text-decoration:none}.cite a:hover{text-decoration:underline}
 @media(max-width:860px){.three,.pair,.heats{grid-template-columns:minmax(0,1fr)}.knobs{grid-template-columns:1fr 1fr}}
-@media(max-width:620px){body{font-size:18px}.stage{height:300px}.key{top:0}.key i{width:80px}.deck{flex-wrap:wrap}.scrub{flex-basis:100%}.katex{font-size:1em}.katex-display>.katex>.katex-html>.tag{position:static;padding-left:20px}.top{flex-wrap:wrap;gap:8px 24px}}
+@media(max-width:620px){body{font-size:18px}.stage{height:300px}.key{top:0}.key i{width:80px}.deck{flex-wrap:wrap}.scrub{flex-basis:100%}.katex{font-size:1em}p .katex{white-space:normal}.top{flex-wrap:wrap;gap:8px 24px}}

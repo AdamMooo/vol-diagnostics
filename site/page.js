@@ -273,15 +273,28 @@ function lewis(D) {
 }
 
 const tex = e => window.renderMathInElement && renderMathInElement(e, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false, macros: { "\\br": "" } });
-const narrow = innerWidth < 620;
-for (const e of [...document.querySelectorAll("main p, main section, main")]) for (const n of e.childNodes) if (n.nodeType === 3 && n.data.includes("$$"))
-  n.data = n.data.replace(/\$\$([\s\S]*?)(\\tag\{\d\})?\$\$/g, (_, m, tag = "") => {
-    if (!narrow || !m.includes("\\br")) return "$$" + m.replace(/\\br /g, " ") + tag + "$$";
-    return m.includes("aligned") ? "$$" + m.replace(/\\br /g, "\\\\&") + tag + "$$" : "$$\\begin{gathered}" + m.replace(/(\\qquad|\\quad)?\s*\\br /g, "\\\\[6pt]") + "\\end{gathered}" + tag + "$$";
-  });
-tex(document.body);
-const fitMath = () => document.querySelectorAll(".katex-display").forEach(e => { e.style.fontSize = ""; const r = e.clientWidth / e.scrollWidth; if (r < 1) e.style.fontSize = Math.max(.6, r * .985) + "em"; });
-fitMath(); document.fonts.ready.then(fitMath); addEventListener("resize", fitMath);
+// Display equations: rendered by hand so each one can switch to a stacked layout when it would collide with its number
+const wideTex = m => m.replace(/\\br /g, " ");
+const tallTex = m => m.includes("aligned") ? m.replace(/\\br /g, "\\\\&") : "\\begin{gathered}" + m.replace(/(\\qquad|\\quad)?\s*\\br /g, "\\\\[6pt]") + "\\end{gathered}";
+for (const e of [...document.querySelectorAll("main p, main section, main")]) for (const n of [...e.childNodes]) if (n.nodeType === 3 && n.data.includes("$$")) {
+  const parts = n.data.split(/\$\$([\s\S]*?)\$\$/), frag = document.createDocumentFragment();
+  parts.forEach((t, i) => { if (i % 2 === 0) { if (t) frag.append(t); return; }
+    const m = t.match(/^([\s\S]*?)(\\tag\{\d\})?\s*$/), d = document.createElement("div"); d.className = "eq"; d.dataset.tex = m[1]; d.dataset.tag = m[2] || ""; frag.append(d); });
+  n.replaceWith(frag);
+}
+const drawEq = (d, tall) => { if (d.dataset.mode === String(tall)) return; d.dataset.mode = tall; katex.render((tall ? tallTex : wideTex)(d.dataset.tex) + d.dataset.tag, d, { displayMode: true, throwOnError: false }); };
+const fitsEq = d => { const k = d.querySelector(".katex-display"), box = k.getBoundingClientRect(), tag = d.querySelector(".tag");
+  if (k.scrollWidth > k.clientWidth + 1) return false; if (!tag) return true;
+  const right = Math.max(...[...d.querySelectorAll(".katex-html > .base")].map(b => b.getBoundingClientRect().right));
+  return right <= tag.getBoundingClientRect().left - 20; };
+const fitMath = () => document.querySelectorAll(".eq").forEach(d => {
+  d.style.fontSize = ""; drawEq(d, false);
+  if (!fitsEq(d) && d.dataset.tex.includes("\\br")) drawEq(d, true);
+  const k = d.querySelector(".katex-display"); for (let f = 1; f > .62 && !fitsEq(d); f -= .04) d.style.fontSize = f.toFixed(2) + "em";
+  k.scrollLeft = 0;
+});
+tex(document.body); fitMath(); document.fonts.ready.then(fitMath);
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(fitMath, 120); });
 fetch("vol.json").then(r => { if (!r.ok) throw 0; return r.json(); }).then(D => {
   const S = D.stats, s = S.SPY, r30 = s.ssr.find(q => q.dte === 30), r14 = s.ssr[0], k = s.skew_term, H = .5 + k.exponent, h = s.heston, I = D.integrand.params;
   const vals = { slices: ["SPY", "QQQ", "IWM"].reduce((a, t) => a + S[t].slices, 0).toLocaleString("en-US"), rmse: s.rmse_med.toFixed(2), vixcorr: S.VIX.corr.toFixed(3), vixd: S.VIX.corr_changes.toFixed(2), vixbias: Math.abs(S.VIX.bias).toFixed(2), ssr30: r30.ssr.toFixed(2), ssrb: s.ssr_bumped.toFixed(2), arbraw: pc(s.arb_free_raw), arb: pc(s.arb_free), cal: pc(s.calendar.violated / s.calendar.pairs), hrmse: h.rmse_med.toFixed(1), lim: fx(I[4] * I[3] / 4 / Math.sqrt(I[0])) };
@@ -290,7 +303,7 @@ fetch("vol.json").then(r => { if (!r.ok) throw 0; return r.json(); }).then(D => 
   const i30 = k.dte.indexOf(30), vega = Math.sqrt(30 / 365) / Math.sqrt(2 * Math.PI), corr = vega * (r30.ssr - 1) * -k.market[i30];
   const put = (q, t) => { const e = $(q); if (e) { e.innerHTML = t; tex(e); } };
   put("#skewText", `On SPY the median fitted exponent is ${fx(k.exponent)}, which corresponds to $H\\approx${H.toFixed(2)}$, and the power law holds closely from 7 to 150 days. Heston cannot follow it. Calibrated to the whole surface it meets the market at 150 days but overshoots at 7 days, ${k.heston[0].toFixed(2)} against ${k.market[0].toFixed(2)}. Its median error is ${h.rmse_med.toFixed(1)} vol points, with five parameters for the surface against SVI’s five per expiry, and the Feller condition $2\\kappa\\theta>\\xi^2$ fails in every SPY session.`);
-  put("#ssrText", `On SPY at 30 days $R=${r30.ssr.toFixed(2)}$ (standard error ${r30.se.toFixed(2)}). For a 30-day at-the-money option that shifts the delta by about ${fx(corr)}. To first order, $R\\to H+\\tfrac32$ at short maturity (<a href="math.html#ssr">derivation</a>), so the exponent in section 3 predicts ${(H + 1.5).toFixed(2)}, and a diffusive model predicts 2. At 14 days I get ${r14.ssr.toFixed(2)}, but the interval also contains 2, and dropping the five largest days lowers the estimate to ${r14.ssr_trim.toFixed(2)}. The data agree with the rough value without ruling out the other.`);
+  put("#ssrText", `On SPY at 30 days $R=${r30.ssr.toFixed(2)}$ (standard error ${r30.se.toFixed(2)}). For a 30-day at-the-money option that shifts the delta by about ${fx(corr)}. To first order, $R\\to H+\\tfrac32$ <span class="cite">[<a href="#r-bg">3</a>, <a href="#r-fg">7</a>]</span> at short maturity (<a href="math.html#ssr">derivation</a>), so the exponent in section 3 predicts ${(H + 1.5).toFixed(2)}, and a diffusive model predicts 2. At 14 days I get ${r14.ssr.toFixed(2)}, but the interval also contains 2, and dropping the five largest days lowers the estimate to ${r14.ssr_trim.toFixed(2)}. The data agree with the rough value without ruling out the other.`);
   put("#deltaText", `For a 30-day at-the-money option, $\\mathcal V/S=\\sqrt T\\,\\varphi(d_1)\\approx${vega.toFixed(3)}$. With the SPY medians $\\mathcal S=${fx(-k.market[i30]).replace("−", "-")}$ and $R=${r30.ssr.toFixed(2)}$, the correction is ${fx(corr, 3)}: a put with a Black-Scholes delta near −0.49 should be hedged as if it were ${fx(-.49 + corr)}.`);
   put("#pcaText", `I put each session’s SPY log-vol surface on a fixed grid of 7 moneyness levels by 7 maturities and decompose the daily changes. The first component is a level move, larger at short maturities, with ${pc(s.pca.share[0], 1)} of the variance. The second tilts the smile and the third moves the front expiry against the rest. Together they explain ${pc(s.pca.share.slice(0, 3).reduce((a, b) => a + b), 1)}.`);
   let redraw, w = innerWidth, to;

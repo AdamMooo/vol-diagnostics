@@ -18,27 +18,27 @@
 
 <section id="density">
 <h2>A. The density in terms of total variance</h2>
-<p>Breeden and Litzenberger: the density of $S_T$ is $C_{KK}$. Write the call as $C=F\,c(k,w(k))$ with $c(k,w)=N(d_1)-e^kN(d_2)$. The Black function satisfies</p>
+<p>Breeden and Litzenberger <span class="cite">[<a href="#r-bl">4</a>]</span>: the density of $S_T$ is $C_{KK}$. Write the call as $C=F\,c(k,w(k))$ with $c(k,w)=N(d_1)-e^kN(d_2)$. The Black function satisfies</p>
 $$c_w=\frac{\varphi(d_1)}{2\sqrt w},\qquad c_{kk}-c_k=2c_w,\qquad\br \frac{c_{kw}}{c_w}=\frac12-\frac kw,\qquad\br \frac{c_{ww}}{c_w}=\frac{k^2}{2w^2}-\frac1{2w}-\frac18.$$
 <p>Since $K\,\partial_K=\partial_k$, we have $K^2C_{KK}=F\left(\tfrac{d^2}{dk^2}-\tfrac{d}{dk}\right)c(k,w(k))$. Expanding the total derivatives,</p>
 $$\begin{aligned}\frac{K^2C_{KK}}{F}&=(c_{kk}-c_k)+w'(2c_{kw}-c_w)+w'^2c_{ww}+w''c_w\\&=2c_w\left[1-\frac{kw'}{w}+\frac{k^2w'^2}{4w^2}-\frac{w'^2}4\left(\frac1w+\frac14\right)+\frac{w''}2\right]\br =2c_w\,g(k).\end{aligned}$$
 <p>The first three terms are the square in $g$. Changing variable from $K$ to $k$ multiplies the density by $K$, and $e^{-k}\varphi(d_1)=\varphi(d_2)$, so</p>
 $$p(k)=K\,C_{KK}=\frac{\varphi(d_2)}{\sqrt w}\,g(k).$$
-<p>The Gaussian factor is positive, so the sign of the density is the sign of $g$. For SVI, $w'$ and $w''$ are closed forms and no price is ever differenced.</p>
+<p>The Gaussian factor is positive, so the sign of the density is the sign of $g$ <span class="cite">[<a href="#r-gj">11</a>]</span>. For SVI, $w'$ and $w''$ are closed forms and no price is ever differenced.</p>
 </section>
 
 <section id="varswap">
 <h2>B. Variance swaps from a strip of options</h2>
 <p>If $dF/F=\sigma_t\,dW$ with any $\sigma_t$, Itô gives $d\ln F=dF/F-\tfrac12\sigma_t^2dt$. Rearranging and taking expectations,</p>
 $$\mathbb E\int_0^T\sigma_t^2\,dt=-2\,\mathbb E\left[\ln\frac{F_T}{F_0}\right].$$
-<p>Any twice-differentiable payoff is a strip of options. For the logarithm, expanding around $F_0$,</p>
+<p>Any twice-differentiable payoff is a strip of options <span class="cite">[<a href="#r-cm">5</a>]</span>. For the logarithm, expanding around $F_0$,</p>
 $$-\ln\frac{F_T}{F_0}=-\frac{F_T-F_0}{F_0}\br +\int_0^{F_0}\frac{(K-F_T)^+}{K^2}dK\br +\int_{F_0}^\infty\frac{(F_T-K)^+}{K^2}dK.$$
 <p>The linear term has zero expectation, which leaves $\sigma_{VS}^2=\frac2T\int_0^\infty O(K)K^{-2}dK.$ With jumps, the first step fails at third order in the jump size, so the replication is no longer exact.</p>
 </section>
 
 <section id="heston">
 <h2>C. Pricing Heston without missing the spike</h2>
-<p>With $\phi_T(u)=\mathbb E[e^{iu\ln(F_T/F)}]$, Lewis’s single-integral formula is</p>
+<p>With $\phi_T(u)=\mathbb E[e^{iu\ln(F_T/F)}]$ in the numerically stable form of Albrecher et al. <span class="cite">[<a href="#r-albrecher">1</a>]</span>, Lewis’s single-integral formula <span class="cite">[<a href="#r-lewis">14</a>]</span> is</p>
 $$\frac CF=1-\frac{e^{k/2}}\pi\int_0^\infty\mathrm{Re}\left[e^{-iuk}\,\phi_T\!\left(u-\tfrac i2\right)\right]\frac{du}{u^2+\frac14}.$$
 <p>The integrand lives on two scales. The factor $1/(u^2+\frac14)$ is a spike of width about ½ at the origin, while $\phi_T$ decays only by $u\sim1/\sqrt{\bar vT}$, which is in the tens at a week. A grid long enough for the tail puts almost no nodes on the spike.</p>
 <p>A Black-Scholes price has the same spike. Let $\bar v$ be Heston’s expected average variance, for which $\phi^{BS}_T(u-\frac i2)=e^{-\frac12\bar vT(u^2+\frac14)}$, and integrate only the difference:</p>
@@ -51,8 +51,8 @@ $$\frac CF=c(k,\bar vT)\br -\frac{e^{k/2}}\pi\int_0^\infty\mathrm{Re}\left[e^{-i
 <h2>D. Short-maturity skew</h2>
 <p><b>Heston.</b> Let $x=\ln(S/S_0)$. Over a short time, $d\langle x,v\rangle=\rho\,\xi\,v\,dt$ and $d\langle x\rangle=v\,dt$, so regressing variance on the log-price gives slope $\rho\xi$. A path that ends at $k$ goes there roughly in a straight line, so the variance it sees averages</p>
 $$\bar v(k)\approx v_0+\tfrac12\rho\,\xi\,k\quad\br \Longrightarrow\quad\sigma(k)\approx\sqrt{v_0}+\frac{\rho\,\xi}{4\sqrt{v_0}}\,k .$$
-<p>This is a heuristic for the known limit: the skew tends to a constant. For the median SPY calibration it is <span data-v="lim"></span>.</p>
-<p><b>General kernel.</b> Now let forward variances move as $d\xi_t^u=\xi_t^u\,\eta\,(u-t)^{H-1/2}dZ_t$, with a flat initial curve at $\sigma^2$. To first order in $\eta$, Bergomi and Guyon’s expansion gives</p>
+<p>This is a heuristic for the known limit <span class="cite">[<a href="#r-vs">10</a>]</span>: the skew tends to a constant. For the median SPY calibration it is <span data-v="lim"></span>.</p>
+<p><b>General kernel.</b> Now let forward variances move as $d\xi_t^u=\xi_t^u\,\eta\,(u-t)^{H-1/2}dZ_t$, with a flat initial curve at $\sigma^2$. To first order in $\eta$, Bergomi and Guyon’s expansion <span class="cite">[<a href="#r-bg">3</a>]</span> gives</p>
 $$\mathcal S(T)=\frac{\rho\,\eta}{2T^2}\int_0^T\!\!\int_t^T(u-t)^{H-1/2}du\,dt\br =\frac{\rho\,\eta}{2\left(H+\frac12\right)\left(H+\frac32\right)}\,T^{H-1/2}.$$
 <p>$H=\tfrac12$ with $\eta=\xi/\sigma$ returns the Heston limit. $H<\tfrac12$ gives the power law seen in the data.</p>
 </section>
@@ -67,6 +67,24 @@ $$R=\frac1{\mathcal S}\frac{d\sigma_{ATM}}{d\ln S}=H+\tfrac32 .$$
 <p><b>Hedging.</b> Near the money $\sigma(K)=\sigma_{ATM}+\mathcal S\ln(K/F)$. With $K$ fixed, $d\sigma(K)=d\sigma_{ATM}-\mathcal S\,d\ln S=(R-1)\,\mathcal S\,d\ln S$. Adding vega times this to the Black-Scholes delta gives the minimum-variance delta. With $\mathcal S<0$ and $R>1$ the correction is negative, for calls and puts alike.</p>
 <p id="deltaText"></p>
 </section>
+<section class="refs" id="refs"><h2>References</h2>
+<ol>
+<li id="r-albrecher">Albrecher, H., Mayer, P., Schoutens, W. and Tistaert, J. (2007). The little Heston trap. <i>Wilmott Magazine</i>, January, 83–92.</li>
+<li id="r-bergomi">Bergomi, L. (2009). Smile dynamics IV. <i>Risk</i>, December, 94–100.</li>
+<li id="r-bg">Bergomi, L. and Guyon, J. (2012). Stochastic volatility’s orderly smiles. <i>Risk</i>, May, 60–66.</li>
+<li id="r-bl">Breeden, D. T. and Litzenberger, R. H. (1978). Prices of state-contingent claims implicit in option prices. <i>Journal of Business</i>, 51(4), 621–651.</li>
+<li id="r-cm">Carr, P. and Madan, D. (1998). Towards a theory of volatility trading. In R. Jarrow (ed.), <i>Volatility</i>, 417–427. Risk Books.</li>
+<li id="r-cboe">Cboe Global Markets. <i>Cboe Volatility Index (VIX) mathematics methodology</i>.</li>
+<li id="r-fg">Friz, P. K. and Gatheral, J. (2024). Computing the SSR. arXiv preprint.</li>
+<li id="r-fuk">Fukasawa, M. (2017). Short-time at-the-money skew and rough fractional volatility. <i>Quantitative Finance</i>, 17(2), 189–198.</li>
+<li id="r-svi">Gatheral, J. (2004). A parsimonious arbitrage-free implied volatility parameterization. Global Derivatives &amp; Risk Management, Madrid.</li>
+<li id="r-vs">Gatheral, J. (2006). <i>The Volatility Surface: A Practitioner’s Guide</i>. Wiley.</li>
+<li id="r-gj">Gatheral, J. and Jacquier, A. (2014). Arbitrage-free SVI volatility surfaces. <i>Quantitative Finance</i>, 14(1), 59–71.</li>
+<li id="r-gjr">Gatheral, J., Jaisson, T. and Rosenbaum, M. (2018). Volatility is rough. <i>Quantitative Finance</i>, 18(6), 933–949.</li>
+<li id="r-heston">Heston, S. L. (1993). A closed-form solution for options with stochastic volatility with applications to bond and currency options. <i>Review of Financial Studies</i>, 6(2), 327–343.</li>
+<li id="r-lewis">Lewis, A. L. (2001). A simple option formula for general jump-diffusion and other exponential Lévy processes. Working paper, OptionCity.</li>
+<li id="r-nw">Newey, W. K. and West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. <i>Econometrica</i>, 55(3), 703–708.</li>
+</ol></section>
 </main>
 <footer><a href="/">Results</a><a href="https://github.com/AdamMooo/vol-diagnostics/blob/main/engine/tests/test_vollab.py">Tests of these results</a></footer>
 <script src="katex/katex.min.js"></script><script src="katex/auto-render.min.js"></script><script src="page.js"></script>
